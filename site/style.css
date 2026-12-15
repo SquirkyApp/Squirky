@@ -35,7 +35,7 @@ a:hover,button:hover {text-decoration:underline}
 .strip {background:#373547;padding:0 .7cqw}
 .strip button {border-radius:7px;flex:1;padding:.35em .15em;color:#d7d4df}
 .strip [aria-pressed=true] {background:#ffffff26;color:white}
-#resize {font-size:1.45em;flex:0 0 10%;padding:0;touch-action:none;cursor:ew-resize}
+#resize {font-size:1.45em;flex:0 0 10%;padding:0;touch-action:none;cursor:grab}
 .pane {padding:3cqw;font-size:clamp(11px,2cqw,22px)}
 .pane h2 {font-size:1.35em;margin:0}
 pre {margin:0;font:clamp(9px,1.8cqw,19px)/1.6 ui-monospace,Menlo,monospace}
@@ -48,9 +48,9 @@ pre strong {color:#abedb3}
 .poster span:after {content:"";position:absolute;inset:12% -30% 56%;transform:rotate(-19deg);border:.3cqw solid white;border-radius:50%}
 .zones,.pointer {position:absolute;pointer-events:none}
 .zones:not([hidden]) {display:flex;inset:0;gap:2%}
-.zones div {display:grid;place-items:center;width:59%;border:3px solid #68baff;border-radius:12px;background:#168aff55;font:bold 3cqw ui-monospace;text-shadow:0 2px 5px black}
-.zones div+div {width:39%}
-.zones:not(.both) div+div {background:#ffffff12;border-color:#ffffff8c}
+.zones button {display:grid;place-items:center;width:59%;border:3px solid #68baff;border-radius:12px;background:#168aff55;font:bold 3cqw ui-monospace;text-shadow:0 2px 5px black}
+.zones button+button {width:39%}
+.zones:not(.both):not(.right) button+button,.zones.right:not(.both) button:first-child {background:#ffffff12;border-color:#ffffff8c}
 .pointer {width:2.2cqw;height:3cqw;background:white;clip-path:polygon(0 0,96% 68%,54% 69%,23% 100%);transition:left .5s,top .5s}
 .controls {font-size:.92rem;color:#c2c0d1}
 .controls button {white-space:nowrap;padding:7px 12px}
@@ -131,3 +131,11 @@ footer {border-top:1px solid #ffffff25}
 .download-info summary,.download-info a {color:#84f2de;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .download-info summary {margin-top:6px}
 .download-info details[open] {padding:12px 18px;margin-top:12px;text-align:left;background:#ffffff08;border:1px solid #ffffff24;border-radius:14px}
+
+.zones.picking {pointer-events:auto}
+.zones button {color:white}
+.zones button:focus-visible {outline-offset:-7px}
+.right-side .stack {right:0}
+.right-side .reference {left:0;right:auto}
+.right-side .zones button:first-child {width:39%}
+.right-side .zones button+button {width:59%}

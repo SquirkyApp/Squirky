@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased · Source preview
+## 0.1.0 Preview 4
+
+- Drag ↔ to move a stack. Click ↔ and then choose the last zone to span. Hover for a short guide.
+- See the selected zone count while spanning. Press Escape to cancel.
+- Join stacks when an app has accepted the new position but kept its full height.
+- Span adjacent zones that share a one-point edge, including on ultrawide displays.
+
+## 0.1.0 Preview 3
 
 - Group windows from different apps with Zone Tabs. Move a group, highlight a multi-zone span, drag out a tab or close its window.
 - Preview and undo workspace changes on the current displays.

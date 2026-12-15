@@ -11,8 +11,8 @@
 <meta property="og:description" content="Try cross-app tabs and help build an open-source workstation command center for macOS.">
 <meta property="og:image" content="https://raw.githubusercontent.com/SquirkyApp/Squirky/main/brand/social-preview.png">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="style.css">
-<script src="demo.js" defer></script>
+<link rel="stylesheet" href="style.css?v=4">
+<script src="demo.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#contribute">Skip to first contributions</a>
@@ -34,16 +34,16 @@
   <div class="kicker">macOS &nbsp; / &nbsp; Developer preview</div>
   <h1>Tame your <em>Mac.</em></h1>
   <p>Stack windows from different apps in one tab strip. Stretch the stack across zones or switch your entire workspace from the menu bar.</p>
-  <div class="actions"><a class="primary" href="https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.3-mac.dmg" download aria-describedby="preview-info">Download for Mac ↓</a><a href="#demo">Try Zone Tabs</a></div>
+  <div class="actions"><a class="primary" href="https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.4-mac.dmg" download aria-describedby="preview-info">Download for Mac ↓</a><a href="#demo">Try Zone Tabs</a></div>
   <div class="download-info" id="preview-info">
-   Preview 3 · 8 MB · macOS 12+ · Apple silicon and Intel<br>
+   Preview 4 · 8 MB · macOS 12+ · Apple silicon and Intel<br>
    <strong>Not notarized by Apple.</strong> macOS may block opening this preview.
    <details>
     <summary>Installation and checksum</summary>
     <p>Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar.</p>
     <p>Only proceed if you trust the download. If macOS blocks the app, review <a href="https://support.apple.com/en-us/102445">Apple’s guidance</a>. On a managed Mac, ask your administrator.</p>
     <p>Allow Accessibility to move windows and Screen Recording for capture. This preview includes source code and omits the optional audio driver.</p>
-    <a href="https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.3-mac.dmg.sha256" download>Download SHA-256 checksum</a> · <a href="https://github.com/SquirkyApp/Squirky/tree/e38cdaa">View source</a>
+    <a href="https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.4-mac.dmg.sha256" download>Download SHA-256 checksum</a> · <a href="https://github.com/SquirkyApp/Squirky/tree/c4c4c68">View source</a>
    </details>
   </div>
  </section>
@@ -60,7 +60,7 @@
       <button data-tab="0" aria-pressed="true">Editor</button>
       <button data-tab="1" aria-pressed="false">Notes</button>
       <button data-tab="2" aria-pressed="false">Terminal</button>
-      <button id="resize" aria-label="Span both zones" title="Click or drag to resize">↔</button>
+      <button id="resize" aria-label="Move or span the stack" aria-describedby="help" title="Drag to move. Click, then choose a zone to span.">↔</button>
      </div>
      <div class="bar"><i></i><span id="title">Orbit.swift</span></div>
      <div class="pane">
@@ -88,11 +88,11 @@ Build complete!
 
 <strong>~/Orbit</strong> &nbsp;$ ▌</pre></div>
     </div>
-    <div class="zones" hidden aria-hidden="true"><div>1</div><div>2</div></div>
+    <div class="zones" hidden><button aria-label="Zone 1">1</button><button aria-label="Zone 2">2</button></div>
     <div class="pointer" hidden></div>
    </div>
   </div>
-  <div class="controls"><span id="help" aria-live="polite">Select a tab, then click or drag ↔ to span both zones.</span><button id="play">▷ Play demo</button></div>
+  <div class="controls"><span id="help" aria-live="polite">Drag ↔ to move. Click ↔, then choose a zone to span.</span><button id="play">▷ Play demo</button></div>
   <noscript><p>Enable JavaScript to try the simulation or <a href="zone-tabs.gif">watch the animated walkthrough</a>.</p></noscript>
  </section>
  <section id="tools">

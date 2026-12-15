@@ -11,49 +11,81 @@ function select(index) {
   document.querySelectorAll('.pane').forEach((pane,i) => pane.hidden = i !== index)
   document.querySelector('#title').textContent = ['Orbit.swift','Notes','Terminal'][index]
 }
+const choices = [...zones.querySelectorAll('button')]
+const rightSide = () => desktop.classList.contains('right-side')
+const idleHelp = help.textContent
 function span(wide) {
   zones.hidden = true
+  zones.classList.remove('picking')
   desktop.classList.toggle('wide',wide)
-  resize.setAttribute('aria-label',wide ? 'Return to one zone' : 'Span both zones')
-  help.textContent = wide ? 'Both zones selected. Click ↔ to return to one zone.' : 'Select a tab, then click or drag ↔ to span both zones.'
+  help.textContent = wide ? 'Click ↔ and choose zone 1 to shrink the stack.' : idleHelp
 }
 function stop() {
   clearTimeout(timer)
   timer = null
   cursor.hidden = zones.hidden = true
+  zones.classList.remove('picking')
   play.textContent = '▷ Play demo'
+  help.textContent = idleHelp
 }
-function preview(wide) {
+function preview(wide, right = false) {
   zones.hidden = false
   zones.classList.toggle('both',wide)
+  zones.classList.toggle('right',right)
 }
+function choose() {
+  stop()
+  zones.classList.add('picking')
+  help.textContent = 'Choose a zone to set the span. Esc cancels.'
+  preview(desktop.classList.contains('wide'),rightSide())
+}
+choices.forEach((button,index) => {
+  const highlight = () => preview(Boolean(index) !== rightSide(),rightSide())
+  button.onpointerenter = button.onfocus = highlight
+  button.onclick = () => {
+    const wide = Boolean(index) !== rightSide()
+    if (wide) desktop.classList.remove('right-side')
+    span(wide)
+    resize.focus({preventScroll:true})
+  }
+})
 tabs.forEach((tab,i) => tab.onclick = () => { stop(); select(i) })
 resize.onpointerdown = event => {
   if (event.button !== 0 || !event.isPrimary) return
   stop()
   resize.setPointerCapture(event.pointerId)
-  drag = {x:event.clientX, moved:false}
+  drag = {x:event.clientX, y:event.clientY, moved:false}
 }
 function target(x) {
   const frame = desktop.getBoundingClientRect()
-  return x >= frame.left + frame.width * 0.6
+  return x >= frame.left + frame.width * (rightSide() ? 0.4 : 0.6)
 }
 resize.onpointermove = event => {
   if (!drag || !event.isPrimary) return
-  drag.moved ||= Math.abs(event.clientX - drag.x) > 4
-  if (drag.moved) preview(target(event.clientX))
+  drag.moved ||= Math.hypot(event.clientX-drag.x,event.clientY-drag.y) >= 5
+  if (drag.moved) {
+    preview(false,target(event.clientX))
+    help.textContent = 'Release to move the stack. Esc cancels.'
+  }
 }
 resize.onpointerup = event => {
   if (!drag || !event.isPrimary) return
-  span(drag.moved ? target(event.clientX) : !desktop.classList.contains('wide'))
+  const moved = drag.moved
   drag = null
+  if (!moved) return choose()
+  desktop.classList.toggle('right-side',target(event.clientX))
+  span(false)
 }
-resize.onlostpointercapture = () => { drag = null; zones.hidden = true }
+resize.onlostpointercapture = () => { if (drag) { drag = null; stop() } }
 resize.onclick = event => {
-  if (!event.detail) { stop(); span(!desktop.classList.contains('wide')) }
+  if (!event.detail) { choose(); choices[0].focus({preventScroll:true}) }
 }
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') { drag = null; stop() }
+  if (event.key === 'Escape') {
+    if (zones.contains(document.activeElement)) resize.focus({preventScroll:true})
+    drag = null
+    stop()
+  }
 })
 function point(x,y) {
   cursor.style.left = x + '%'
@@ -61,6 +93,7 @@ function point(x,y) {
 }
 play.onclick = () => {
   if (timer) return stop()
+  desktop.classList.remove('right-side')
   play.textContent = '■ Stop demo'
   select(0)
   span(false)

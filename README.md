@@ -4,9 +4,9 @@
 
 **A workstation command center for macOS** · Swift, SwiftUI and AppKit · GPLv3 · Developer preview
 
-**[Download for Mac ↓](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.3-mac.dmg)** · Preview 3 · 8 MB · macOS 12+ · Apple silicon and Intel · [SHA-256 checksum](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.3-mac.dmg.sha256)
+**[Download for Mac ↓](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.4-mac.dmg)** · Preview 4 · 8 MB · macOS 12+ · Apple silicon and Intel · [SHA-256 checksum](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.4-mac.dmg.sha256)
 
-**Apple has not notarized this preview.** macOS may block it. Review [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. The [disk image and checksum on GitHub](https://github.com/SquirkyApp/squirkyapp.github.io/tree/main/downloads) correspond to [source revision e38cdaa](https://github.com/SquirkyApp/Squirky/tree/e38cdaa).
+**Apple has not notarized this preview.** macOS may block it. Review [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. The [disk image and checksum on GitHub](https://github.com/SquirkyApp/squirkyapp.github.io/tree/main/downloads) correspond to [source revision c4c4c68](https://github.com/SquirkyApp/Squirky/tree/c4c4c68).
 
 Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar. The optional audio driver is separate.
 
@@ -22,7 +22,7 @@ Put your editor, terminal and browser in one tab strip. Keep a reference window 
 
 1. Open the menu bar app and enable **Zone Tabs**. Allow Accessibility for window control.
 2. Snap two ordinary windows to the same zone. Switch tabs and drag a tab sideways to reorder. Drag it away to detach it. **× closes the underlying window.**
-3. In the current source build, drag **↔** to move the whole stack. To span, click **↔**, then click the last zone. The highlight includes the zones in between. Escape cancels. In Preview 3, drag the left grip to move and drag **↔** to span.
+3. Drag **↔** to move the whole stack. To span, click **↔**, then click the last zone. The highlight includes the zones in between. Escape cancels.
 4. Open **Workspaces** and preview a different arrangement. Check the map before applying. Undo restores windows that still occupy their assigned positions.
 
 ## What else is inside?
