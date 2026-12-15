@@ -125,3 +125,9 @@ footer {border-top:1px solid #ffffff25}
  em {-webkit-text-fill-color:currentColor}
  [aria-pressed=true] {outline:2px solid Highlight;outline-offset:-3px}
 }
+
+.download-info {margin:16px auto 0;max-width:560px;color:#c8c8df;font-size:.86rem;line-height:1.65}
+.download-info strong {color:#f7f7fb}
+.download-info summary,.download-info a {color:#84f2de;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.download-info summary {margin-top:6px}
+.download-info details[open] {padding:12px 18px;margin-top:12px;text-align:left;background:#ffffff08;border:1px solid #ffffff24;border-radius:14px}

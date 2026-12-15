@@ -2,7 +2,13 @@
 
 # Squirky
 
-**A workstation command center for macOS** · Swift, SwiftUI and AppKit · GPLv3 · Source preview
+**A workstation command center for macOS** · Swift, SwiftUI and AppKit · GPLv3 · Developer preview
+
+**[Download for Mac ↓](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.3-mac.dmg)** · Preview 3 · 8 MB · macOS 12+ · Apple silicon and Intel · [SHA-256 checksum](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.0-preview.3-mac.dmg.sha256)
+
+**Apple has not notarized this preview.** macOS may block it. Review [Apple’s guidance](https://support.apple.com/en-us/102445) before opening. The [disk image and checksum on GitHub](https://github.com/SquirkyApp/squirkyapp.github.io/tree/main/downloads) correspond to [source revision e38cdaa](https://github.com/SquirkyApp/Squirky/tree/e38cdaa).
+
+Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar. The optional audio driver is separate.
 
 [Interactive demo](https://squirkyapp.github.io/) · [Build](#build) · [First tasks](#help-build-it) · [Code map](docs/community/ARCHITECTURE.md) · [Brand kit](brand/README.md)
 
@@ -31,7 +37,7 @@ Put your editor, terminal and browser in one tab strip. Keep a reference window 
 
 ## Build
 
-**Source preview for developers.** There is no notarized installer here. Start with the app alone. The browser extension and [audio driver](AudioDriver/README.md) are optional. Skip both for window management.
+**Building from source** requires Xcode. Start with the app alone. The browser extension and [audio driver](AudioDriver/README.md) are optional. Skip both for window management.
 
 On a Mac with Xcode, run these commands from the checkout for a compile check.
 
