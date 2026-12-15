@@ -1,12 +1,3 @@
-// Project Pages exposes the owner and repository in its URL.
-// Local demos use the documentation alongside the site.
-const owner = location.hostname.match(/^([a-z0-9-]+)\.github\.io$/i)?.[1]
-const project = location.pathname.split('/')[1]
-if (owner && /^[a-z0-9_.-]+$/i.test(project)) {
-  for (const link of document.querySelectorAll('a[data-repo]')) {
-    link.href = `https://github.com/${owner}/${project}${link.dataset.repo}`
-  }
-}
 const desktop = document.querySelector('.desktop')
 const tabs = [...document.querySelectorAll('[data-tab]')]
 const zones = document.querySelector('.zones')

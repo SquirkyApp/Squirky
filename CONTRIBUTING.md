@@ -4,7 +4,7 @@ If you use more than one Mac display, you can help even without Xcode. Reproduce
 
 ## Make your first change
 
-1. Search **Issues** for an existing report. For a small first patch, look for `good first issue` or improve a test case in [Tests](Tests). For a new feature, describe the user interaction and affected devices before writing a large patch.
+1. Search **Issues** for an existing report. For a small first patch, pick a [roadmap task](docs/community/ROADMAP.md) and open an issue with its task number or improve a test case in [Tests](Tests). For a new feature, describe the user interaction and affected devices before writing a large patch.
 2. Fork the project and work from the current `main`. Follow the [developer setup](docs/community/DEVELOPMENT.md). You can run a focused test without launching Squirky or installing any driver.
 3. Use the [code map](docs/community/ARCHITECTURE.md) to find the owner of the behavior. Add a failing example, fix it, then run that check again. Keep unrelated formatting and generated project files out of the diff.
 4. Open a pull request against `main`. Include the problem, the smallest reproduction, what changed, commands and results, and anything still untested. Mention any permission, stored-setting or migration changes. Use synthetic content for UI examples.

@@ -6,6 +6,10 @@
 <meta name="color-scheme" content="dark">
 <title>Squirky — Tame your Mac.</title>
 <meta name="description" content="Group windows from different apps into tabs, span multiple zones and switch workspaces on macOS. Try a simulation of Squirky and help build it in Swift.">
+<link rel="canonical" href="https://squirkyapp.github.io/">
+<meta property="og:title" content="Squirky — Tame your Mac">
+<meta property="og:description" content="Try cross-app tabs and help build an open-source workstation command center for macOS.">
+<meta property="og:image" content="https://raw.githubusercontent.com/SquirkyApp/Squirky/main/brand/social-preview.png">
 <link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="style.css">
 <script src="demo.js" defer></script>
@@ -14,7 +18,7 @@
 <a class="skip" href="#contribute">Skip to first contributions</a>
 <header>
  <a href="./" class="brand"><img src="icon.svg" width="40" height="40" alt="">Squirky</a>
- <nav><a href="#tools">Tools</a><a href="#build">Build</a><a href="#contribute">Contribute</a><a href="../README.md" data-repo="">GitHub ↗</a></nav>
+ <nav><a href="#tools">Tools</a><a href="#build">Build</a><a href="#contribute">Contribute</a><a href="https://github.com/SquirkyApp/Squirky">GitHub ↗</a></nav>
 </header>
 <main>
  <section class="hero">
@@ -93,7 +97,7 @@ Build complete!
  <section id="contribute">
   <div class="kicker">Contribute to Squirky</div>
   <h2>Where would you like to start?</h2>
-  <p>Pick a task, check the issue for recent work and share your approach before you start. A hardware report is as welcome as a patch.</p>
+  <p>Pick a task, check Issues for recent work and share your approach before you start. A hardware report is as welcome as a patch.</p>
   <div class="routes" role="group" aria-label="Choose a contribution">
    <button type="button" aria-pressed="true" aria-controls="swift"><span aria-hidden="true">&lt;/&gt;</span> Swift</button>
    <button type="button" aria-pressed="false" aria-controls="design"><span aria-hidden="true">◇</span> Design</button>
@@ -101,35 +105,35 @@ Build complete!
   </div>
   <div class="missions" aria-live="polite">
    <article id="swift">
-    <div class="kicker">#1 &nbsp; / &nbsp; Good first issue</div>
+    <div class="kicker">#1 &nbsp; / &nbsp; First contribution</div>
     <h3>Put a second screen above the laptop.</h3>
     <p>Write a Swift test for a virtual display above the Mac. Move the Dock in the fixture and check that the tab strip stays on the upper display. One Mac and Xcode are enough.</p>
-    <div class="actions"><a class="primary" href="../docs/community/ROADMAP.md" data-repo="/issues/1">View issue #1 ↗</a><a href="../Tests/ZoneTabChecks.swift" data-repo="/blob/main/Tests/ZoneTabChecks.swift">Read the tests ↗</a></div>
+    <div class="actions"><a class="primary" href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/ROADMAP.md#task-1">View task 1 ↗</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/Tests/ZoneTabChecks.swift">Read the tests ↗</a></div>
    </article>
    <article id="design">
     <div class="kicker">#21 &nbsp; / &nbsp; Accessibility</div>
     <h3>Make selected zones clear without color.</h3>
     <p>Try the resize demo above. Sketch a stronger outline or pattern for people using Reduce Transparency. Show light and dark examples in grayscale with fictional window titles.</p>
-    <div class="actions"><a class="primary" href="../docs/community/ROADMAP.md" data-repo="/issues/21">View issue #21 ↗</a><a href="../Squirky/ZoneTabs.swift" data-repo="/blob/main/Squirky/ZoneTabs.swift">Explore the overlay ↗</a></div>
+    <div class="actions"><a class="primary" href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/ROADMAP.md#task-21">View task 21 ↗</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/Squirky/ZoneTabs.swift">Explore the overlay ↗</a></div>
    </article>
    <article id="hardware">
     <div class="kicker">#8 &nbsp; / &nbsp; Hardware testing</div>
     <h3>Try brightness on an LG USB-C display.</h3>
     <p>Connect your monitor, point at it and press the brightness keys. Report the model, cable path, visible change and whether software dimming was used. Leave out serial numbers and device IDs.</p>
-    <div class="actions"><a class="primary" href="../docs/community/ROADMAP.md" data-repo="/issues/8">View issue #8 ↗</a><a href="../docs/community/COMPATIBILITY.md" data-repo="/blob/main/docs/community/COMPATIBILITY.md">Hardware matrix ↗</a></div>
+    <div class="actions"><a class="primary" href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/ROADMAP.md#task-8">View task 8 ↗</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/COMPATIBILITY.md">Hardware matrix ↗</a></div>
    </article>
   </div>
-  <div class="more"><a href="../docs/community/ROADMAP.md" data-repo="/issues">All issues ↗</a><a href="../CONTRIBUTING.md" data-repo="/blob/main/CONTRIBUTING.md">Contributor guide ↗</a><a href="../docs/community/ROADMAP.md" data-repo="/blob/main/docs/community/ROADMAP.md">Roadmap ↗</a></div>
+  <div class="more"><a href="https://github.com/SquirkyApp/Squirky/issues">All issues ↗</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/CONTRIBUTING.md">Contributor guide ↗</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/ROADMAP.md">Roadmap ↗</a></div>
  </section>
  <section id="build">
   <div class="kicker">Swift &nbsp; / &nbsp; AppKit &nbsp; / &nbsp; SwiftUI</div>
   <h2>Run your first check.</h2>
-  <p>On a Mac with Xcode installed, <a href="../README.md" data-repo="">clone the repository</a> and run this command from the project root. It tests tab geometry without launching the app or installing an audio driver.</p>
+  <p>On a Mac with Xcode installed, <a href="https://github.com/SquirkyApp/Squirky">clone the repository</a> and run this command from the project root. It tests tab geometry without launching the app or installing an audio driver.</p>
   <div class="shell"><code>bash scripts/check-zone-tabs.sh</code><button hidden type="button" id="copy" aria-live="polite">Copy</button></div>
   <p>Look for passing stack resize checks. Then open <code>Squirky.xcodeproj</code> in Xcode and select the Squirky scheme.</p>
-  <div class="more"><a href="../docs/community/DEVELOPMENT.md" data-repo="/blob/main/docs/community/DEVELOPMENT.md">Build instructions ↗</a><a href="../docs/community/ARCHITECTURE.md" data-repo="/blob/main/docs/community/ARCHITECTURE.md">Code map ↗</a></div>
+  <div class="more"><a href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/DEVELOPMENT.md">Build instructions ↗</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/docs/community/ARCHITECTURE.md">Code map ↗</a></div>
  </section>
 </main>
-<footer>Squirky · GPLv3 <a href="zone-tabs.mp4" download>Demo MP4 ↓</a><a href="../NOTICE" data-repo="/blob/main/NOTICE">Credits and notices ↗</a></footer>
+<footer>Squirky · GPLv3 <a href="zone-tabs.mp4" download>Demo MP4 ↓</a><a href="https://github.com/SquirkyApp/Squirky/blob/main/NOTICE">Credits and notices ↗</a></footer>
 </body>
 </html>
