@@ -12,7 +12,7 @@ Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky 
 
 [Interactive demo](https://squirkyapp.github.io/) · [Build](#build) · [First tasks](#help-build-it) · [Code map](docs/community/ARCHITECTURE.md) · [Brand kit](brand/README.md)
 
-Put your editor, terminal and browser in one tab strip. Keep a reference window beside them. When you need room, drag **↔** to span both zones, then shrink the stack again without rearranging every window.
+Put your editor, terminal and browser in one tab strip. Keep a reference window beside them. When you need room, click **↔** and choose the far zone to span both zones, then shrink the stack again without rearranging every window.
 
 ![Illustrated Zone Tabs demo showing three apps sharing a stack and expanding across two zones](site/zone-tabs.gif)
 
@@ -22,7 +22,7 @@ Put your editor, terminal and browser in one tab strip. Keep a reference window 
 
 1. Open the menu bar app and enable **Zone Tabs**. Allow Accessibility for window control.
 2. Snap two ordinary windows to the same zone. Switch tabs and drag a tab sideways to reorder. Drag it away to detach it. **× closes the underlying window.**
-3. Use **⠿** to move the stack. Drag **↔** and release, or click **↔** and then click the last zone in the highlighted span. Escape cancels. Choose **Both**, **Drag**, or **Click to select** under **Zone tabs and Dock badges → Resize stack**. These options are in the current source build. Preview 3 supports dragging only.
+3. In the current source build, drag **↔** to move the whole stack. To span, click **↔**, then click the last zone. The highlight includes the zones in between. Escape cancels. In Preview 3, drag the left grip to move and drag **↔** to span.
 4. Open **Workspaces** and preview a different arrangement. Check the map before applying. Undo restores windows that still occupy their assigned positions.
 
 ## What else is inside?

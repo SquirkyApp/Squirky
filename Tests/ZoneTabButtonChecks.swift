@@ -90,22 +90,18 @@ private final class TrackingPanel: NSPanel {
             precondition(drops.count == 1 && drops[0] == previews.first && panel.frame == original)
             drops.removeAll()
             var picks = 0
-            handle.pick = { _ in picks += 1 }
-            func gesture(_ mode: StackResizeGesture, to x: CGFloat) {
-                handle.gesture = { mode }
+            handle.pick = { picks += 1 }
+            func gesture(to x: CGFloat) {
                 NSApp.postEvent(event(.leftMouseUp, x: x), atStart: true)
                 if x != 265 { NSApp.postEvent(event(.leftMouseDragged, x: x), atStart: true) }
                 handle.mouseDown(with: event(.leftMouseDown, x: 265))
             }
-            gesture(.drag, to: 265)
-            precondition(picks == 0 && drops.count == 1 && drops[0] == nil)
-            gesture(.both, to: 266)
-            gesture(.click, to: 265)
-            precondition(picks == 2 && drops.count == 1, "Picking defers the drop until zone selection")
-            gesture(.click, to: 100)
-            precondition(picks == 2 && drops.count == 2 && drops[1] == nil)
-            gesture(.both, to: 100)
-            precondition(picks == 2 && drops.count == 3 && drops[2] == previews.first)
+            gesture(to: 265)
+            gesture(to: 269)
+            precondition(picks == 2 && drops.isEmpty, "Click and small jitter must only start span selection")
+            gesture(to: 270)
+            gesture(to: 100)
+            precondition(picks == 2 && drops.count == 2 && drops[1] == previews.first, "Dragging must move and never start a span")
             drops.removeAll()
             let picker = StackZonePicker()
             func startPick(valid: Bool) {
@@ -149,6 +145,6 @@ private final class TrackingPanel: NSPanel {
         button.mouseDown(with: event(.leftMouseDown, x: 30))
         precondition(finishes.count == completed + 1 && finishes.last! == nil && clicks == 2)
         precondition(tracking.last == false)
-        print("Zone tab native control checks passed: first-click/non-key acceptance, exact action dispatch, disabled control, context moves, click, drag and combined stack resize modes, zone selection and cancellation, lost releases and mid-drag display reconfiguration. No on-screen windows or global input events.")
+        print("Zone tab native control checks passed: first-click/non-key acceptance, exact action dispatch, disabled control, context moves, unified move and span gestures, zone selection and cancellation, lost releases and mid-drag display reconfiguration. No on-screen windows or global input events.")
     }
 }

@@ -301,12 +301,6 @@ final class DeskSpanPreview: NSView {
     }
 }
 
-enum StackResizeGesture: String, CaseIterable {
-    case both = "Both"
-    case drag = "Drag"
-    case click = "Click to select"
-}
-
 // Own the next click only on the source display. Keep AppKit's normal
 // event loop running while the user considers the highlighted span.
 final class StackZonePicker {
@@ -363,27 +357,21 @@ final class StackZonePicker {
 }
 
 private final class DeskStackDragHandle: NSView {
-    var gesture: () -> StackResizeGesture = { .drag }
-    var pick: ((CGPoint) -> Void)?
-    var symbol = "⠿"
+    var pick: (() -> Void)?
     var preview: ((CGPoint) -> Void)?
     var begin: (() -> Bool)?
     var finish: ((CGPoint?) -> Void)?
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
     override func draw(_ dirtyRect: NSRect) {
-        (symbol as NSString).draw(at: NSPoint(x: 7, y: 5), withAttributes: [
+        ("↔" as NSString).draw(at: NSPoint(x: 7, y: 5), withAttributes: [
             .font: NSFont.systemFont(ofSize: 18), .foregroundColor: NSColor.secondaryLabelColor])
     }
     override func mouseDown(with event: NSEvent) {
         guard let window, begin?() == true else { return }
-        let mode = gesture()
         var clicked = false
         let initialMouse = window.convertPoint(toScreen: event.locationInWindow)
-        let initialFrame = window.frame
-        let initialOrigin = initialFrame.origin
         let tracking = DeskTabTracking(in: window)
-        var previewFrame: CGRect?
         var destination: CGPoint?
         var dragged = false
         let cancellation = DeskTabOperation()
@@ -394,11 +382,8 @@ private final class DeskStackDragHandle: NSView {
         defer {
             if let escapeMonitor { NSEvent.removeMonitor(escapeMonitor) }
             NSCursor.pop()
-            if tracking.current, self.window === window, let previewFrame, window.frame == previewFrame {
-                window.setFrame(initialFrame, display: true)
-            }
             if clicked, tracking.current, self.window === window, let pick {
-                pick(initialMouse)
+                pick()
             } else {
                 finish?(tracking.current && self.window === window ? destination : nil)
             }
@@ -413,18 +398,11 @@ private final class DeskStackDragHandle: NSView {
             let dx = point.x - initialMouse.x, dy = point.y - initialMouse.y
             dragged = dragged || hypot(dx, dy) >= 5
             if next.type == .leftMouseUp {
-                if dragged && mode != .click { destination = point }
-                clicked = !dragged && mode != .drag
+                if dragged { destination = point }
+                clicked = !dragged
                 return
             }
-            if dragged && mode != .click {
-                if let preview {
-                    preview(point)
-                } else {
-                    window.setFrameOrigin(NSPoint(x: initialOrigin.x + dx, y: initialOrigin.y + dy))
-                    previewFrame = window.frame
-                }
-            }
+            if dragged { preview?(point) }
         }
     }
 }
@@ -454,12 +432,6 @@ final class DeskZoneTabs: ObservableObject {
         didSet { UserDefaults.standard.set(privateTitles, forKey: "DeskZoneTabs.privateTitles"); refresh() }
     }
     private let zonePicker = StackZonePicker()
-    @Published var resizeGesture = StackResizeGesture(rawValue: UserDefaults.standard.string(forKey: "DeskZoneTabs.resizeGesture") ?? "") ?? .both {
-        didSet {
-            zonePicker.cancel()
-            UserDefaults.standard.set(resizeGesture.rawValue, forKey: "DeskZoneTabs.resizeGesture")
-        }
-    }
     @Published fileprivate var selectionError: String?
     @Published private(set) var status = "Zone tabs are off."
     @Published fileprivate var groups: [DeskTabGroup] = []
@@ -1446,10 +1418,12 @@ final class DeskZoneTabs: ObservableObject {
         background.blendingMode = .behindWindow
         background.state = .active
         background.autoresizingMask = [.width, .height]
-        let handle = DeskStackDragHandle(frame: NSRect(x: 0, y: 0, width: 28, height: size.height))
-        handle.toolTip = "Drag to move every window in this stack to another zone. Escape cancels."
+        let handle = DeskStackDragHandle(frame: NSRect(x: size.width - 62, y: 0, width: 28, height: size.height))
+        handle.autoresizingMask = [.minXMargin]
+        handle.toolTip = "Drag to move the stack. Click, then click a zone to span. Escape cancels."
         handle.setAccessibilityElement(true)
-        handle.setAccessibilityLabel("Move entire stack")
+        handle.setAccessibilityLabel("Move or span entire stack")
+        handle.setAccessibilityHelp(handle.toolTip)
         handle.begin = { [weak self] in
             guard let self, enabled, !isHandlingStackMove, !suspended,
                   group.members.allSatisfy({ PlacedWindows.assignments[$0.id]?.tabKey == group.key }) else { return false }
@@ -1459,21 +1433,6 @@ final class DeskZoneTabs: ObservableObject {
             isDraggingStack = true
             return true
         }
-        handle.finish = { [weak self] point in
-            guard let self else { return }
-            isDraggingStack = false
-            if let point { moveStack(group, to: point) }
-            else { refresh() }
-        }
-        background.addSubview(handle)
-        let resize = DeskStackDragHandle(frame: NSRect(x: size.width - 62, y: 0, width: 28, height: size.height))
-        resize.symbol = "↔"
-        resize.autoresizingMask = [.minXMargin]
-        resize.gesture = { [weak self] in self?.resizeGesture ?? .drag }
-        resize.toolTip = "Resize stack across zones using your Zone tabs gesture. Escape cancels."
-        resize.setAccessibilityElement(true)
-        resize.setAccessibilityLabel("Resize entire stack across zones")
-        resize.begin = handle.begin
         var overlay: NSPanel?
         var previewKey: DeskZoneTabKey?
         var picking = false
@@ -1492,6 +1451,7 @@ final class DeskZoneTabs: ObservableObject {
             guard previewKey != target.tabKey else { return }
             let work = screen.visibleFrame
             let panel = overlay ?? DeskSpanPreview.panel(frame: work)
+            if panel.frame != work { panel.setFrame(work, display: false) }
             overlay = panel
             previewKey = target.tabKey
             var cells: [DeskSpanPreview.Cell] = []
@@ -1515,22 +1475,28 @@ final class DeskZoneTabs: ObservableObject {
             (panel.contentView as? DeskSpanPreview)?.cells = cells
             if !panel.isVisible { panel.orderFrontRegardless() }
         }
-        resize.preview = { [weak self] point in
-            render(self?.spanDestination(for: group, at: point))
+        handle.preview = { [weak self] point in
+            render(self?.destination(for: group, at: point))
         }
-        resize.finish = { [weak self] point in
+        let finish: (CGPoint?) -> Void = { [weak self] point in
+            let spanning = picking
             picking = false
             overlay?.orderOut(nil)
             overlay = nil
             previewKey = nil
             guard let self else { return }
             isDraggingStack = false
-            if let point, let target = spanDestination(for: group, at: point) { applyStack(group, target: target) }
-            else { refresh() }
+            guard let point else { refresh(); return }
+            if spanning {
+                guard let target = spanDestination(for: group, at: point) else { refresh(); return }
+                applyStack(group, target: target)
+            } else {
+                moveStack(group, to: point)
+            }
         }
-        resize.pick = { [weak self, weak resize] _ in
-            guard let self, let strip = resize?.window, let preview = resize?.preview,
-                  let finish = resize?.finish else { resize?.finish?(nil); return }
+        handle.finish = finish
+        handle.pick = { [weak self, weak handle] in
+            guard let self, let strip = handle?.window else { finish(nil); return }
             render(group.members.first.flatMap { PlacedWindows.assignments[$0.id] })
             guard let overlay else { finish(nil); return }
             picking = true
@@ -1538,10 +1504,12 @@ final class DeskZoneTabs: ObservableObject {
             zonePicker.start(panel: overlay, valid: { [weak self] in
                 guard let self, tracking.current, enabled, !suspended else { return false }
                 return group.members.allSatisfy { PlacedWindows.assignments[$0.id]?.tabKey == group.key }
-            }, preview: preview, finish: finish)
+            }, preview: { [weak self] point in
+                render(self?.spanDestination(for: group, at: point))
+            }, finish: finish)
         }
-        background.addSubview(resize)
-        let scroll = NSScrollView(frame: NSRect(x: 28, y: 0, width: size.width - 94, height: size.height))
+        background.addSubview(handle)
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: size.width - 66, height: size.height))
         scroll.drawsBackground = false
         scroll.hasHorizontalScroller = true
         scroll.scrollerStyle = .overlay
@@ -1589,7 +1557,7 @@ final class DeskZoneTabs: ObservableObject {
                 button.imagePosition = .imageLeading
             }
             button.sizeToFit()
-            let width = min(240, max(110, (size.width - 94) / CGFloat(group.members.count)))
+            let width = min(240, max(110, scroll.frame.width / CGFloat(group.members.count)))
             button.frame = NSRect(x: x, y: 3, width: width, height: 24)
             button.lineBreakMode = .byTruncatingTail
             document.addSubview(button)
@@ -1679,7 +1647,7 @@ final class DeskZoneTabs: ObservableObject {
     }
 
     /// The normal modifier-resize engine delegates an existing stack to the
-    /// same verified transaction as grip moves/resizes before placing one member.
+    /// same verified transaction as stack moves and resizes before placing one member.
     func resizeStack(containing windowID: UInt32, zoneNumbers: [Int]) -> Bool {
         guard enabled, !deskWindowManagementPaused, !displayChangeInProgress, !isHandlingStackMove,
               let assignment = PlacedWindows.assignments[windowID],
@@ -1974,14 +1942,9 @@ private struct DeskZoneTabsSettings: View {
             Toggle("Enable tabs for windows in the same zone", isOn: $model.enabled)
             Toggle("Mirror app Dock badges", isOn: $model.badges).disabled(!model.enabled)
             Toggle("Hide window titles (show app names only)", isOn: $model.privateTitles)
-            Picker("Resize stack ↔", selection: $model.resizeGesture) {
-                ForEach(StackResizeGesture.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
-            }.pickerStyle(.segmented)
-            Text(model.resizeGesture == .drag ? "Drag ↔ to the last zone and release. Escape cancels." :
-                (model.resizeGesture == .both ? "Drag ↔ or click it, then click the last zone." : "Click ↔, then click the last zone.") +
-                " The highlight shows the span from the top-left zone. Escape cancels.").font(.callout)
-            Text("Snap two or more windows into exactly the same zone. Click a tab to switch, drag left or right to reorder, drag away to detach, or click × to close its window. Control-click a tab to move it left/right or detach its window. Drag ⠿ to move the whole stack. Dropping into an occupied zone merges the stacks.")
-            Text("Tabs reserve the top 30 points of the zone and follow the stack’s window order. Stack grips move or resize all members together. Drag a window out normally or use Detach to remove it from its stack.").font(.callout).foregroundColor(.secondary)
+            Text("Drag ↔ to move the whole stack. To span zones, click ↔, then click the last zone. The highlight shows every included zone. Escape cancels.").font(.callout)
+            Text("Snap two or more windows into exactly the same zone. Click a tab to switch, drag left or right to reorder, drag away to detach, or click × to close its window. Control-click a tab to move it left/right or detach its window. Dropping into an occupied zone merges the stacks.")
+            Text("Tabs reserve the top 30 points of the zone and follow the stack’s window order. Drag a window out normally or use Detach to remove it from its stack.").font(.callout).foregroundColor(.secondary)
             Text("Dock badges belong to the whole app, even when it has multiple windows. Some apps expose no badge or cannot be read. Squirky does not read your messages or mark them as read.").font(.callout).foregroundColor(.secondary)
             Divider()
             Text(model.status).font(.callout)
