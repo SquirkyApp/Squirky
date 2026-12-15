@@ -91,3 +91,28 @@ play.onclick = () => {
   }
   timer = setTimeout(next,750)
 }
+
+const roles = document.querySelectorAll('.routes button')
+function showTask(selected) {
+  for (const role of roles) {
+    role.setAttribute('aria-pressed', String(role === selected))
+    document.getElementById(role.getAttribute('aria-controls')).hidden = role !== selected
+  }
+}
+for (const role of roles) role.addEventListener('click', () => showTask(role))
+showTask(roles[0])
+document.querySelector('.routes').classList.add('ready')
+
+const copy = document.querySelector('#copy')
+if (navigator.clipboard?.writeText) {
+  copy.hidden = false
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(document.querySelector('.shell code').textContent)
+      copy.textContent = 'Copied'
+    } catch {
+      copy.textContent = 'Select text to copy'
+    }
+    setTimeout(() => copy.textContent = 'Copy', 2500)
+  })
+}

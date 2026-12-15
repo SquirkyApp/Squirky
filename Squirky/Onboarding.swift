@@ -58,14 +58,19 @@ let onboardingState = OnboardingState()
 
 private struct OnboardingPage {
     let title: String
-    let symbol: String
     let detail: String
+    let hint: String
+    let symbol: String
 }
 
+// The examples only change local view state. They never inspect running apps,
+// request permissions, save a workspace or move a real window.
 struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var state = onboardingState
     @State private var index = 0
+    @State private var notes = false
+    @State private var meetings = false
     private weak var window: NSWindow?
 
     init(window: NSWindow? = nil) {
@@ -73,57 +78,124 @@ struct OnboardingView: View {
     }
 
     private let pages = [
-        OnboardingPage(title: "Start in the menu bar", symbol: "menubar.rectangle",
-                       detail: "Click the split-window icon to open \(AppBrand.name). Use Command Palette to find a tool by name. Choose Pause to temporarily suspend window controls."),
-        OnboardingPage(title: "Snap a window", symbol: "rectangle.split.2x1",
-                       detail: "Drag a window by its title bar and hold your Snap Key (Shift by default). Release in a highlighted zone. You can also enable Shake to snap in Window Management."),
-        OnboardingPage(title: "Design your layout", symbol: "square.grid.2x2",
-                       detail: "Open Settings → Window Management and choose the pencil. Add zones with the plus button and drag their edges to resize them. Choose a layout for each display."),
-        OnboardingPage(title: "Group windows in tabs", symbol: "rectangle.on.rectangle",
-                       detail: "Enable Zone Tabs and snap two windows into the same zone. Click a tab to switch windows. Drag the left grip to move the group or the double arrow to span zones."),
-        OnboardingPage(title: "Use the keyboard", symbol: "keyboard",
-                       detail: "Open Quick Snapper with your shortcut. Use the arrow keys to change layouts or zones, a number key to select a zone, and Return to finish."),
-        OnboardingPage(title: "Preview a workspace", symbol: "display.2",
-                       detail: "Open Workspaces, choose a preset and check the preview on your connected displays. Apply the layout when you're ready. Use Undo last switch to restore windows that are still in place.")
+        OnboardingPage(title: "Tame your Mac",
+                       detail: "Find Squirky in your menu bar. Arrange windows, group apps in tabs and switch your whole desk between tasks.",
+                       hint: "Try the examples here without moving any of your windows.",
+                       symbol: "menubar.rectangle"),
+        OnboardingPage(title: "Snap your first window",
+                       detail: "Choose Display layouts in the menu bar. Drag a window by its title bar, hold your snap key (Shift by default) and release inside a highlighted zone.",
+                       hint: "Window control needs Accessibility. Choose Set up Accessibility in the menu when you're ready.",
+                       symbol: "hand.raised"),
+        OnboardingPage(title: "Group windows with Zone Tabs",
+                       detail: "Open Zone tabs and Dock badges, enable tabs and snap two windows into the same zone. Try switching the sample tabs above.",
+                       hint: "Drag the left grip to move the stack. Drag the double arrow to expand it across zones.",
+                       symbol: "arrow.left.and.right"),
+        OnboardingPage(title: "Preview a workspace",
+                       detail: "Try the sample presets above. In Workspaces, check the preview for your connected displays before choosing Apply workspace.",
+                       hint: "Undo last switch restores windows that are still where Squirky placed them.",
+                       symbol: "arrow.uturn.backward")
     ]
 
     var body: some View {
         let page = pages[index]
-        VStack(spacing: 24) {
+        VStack(spacing: 18) {
             HStack {
-                Text("Getting started with \(AppBrand.name)").font(.headline)
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable().frame(width: 30, height: 30).accessibilityHidden(true)
+                Text(AppBrand.name).font(.headline)
                 Spacer()
-                Button("Skip", action: complete)
+                Text("Step \(index + 1) of \(pages.count)").foregroundStyle(.secondary)
+                if index < pages.count - 1 {
+                    Button("Skip tour", action: complete).buttonStyle(.link)
+                }
             }
-            ProgressView(value: Double(index + 1), total: Double(pages.count))
-                .accessibilityLabel("Step \(index + 1) of \(pages.count)")
-            Image(systemName: page.symbol)
-                .font(.system(size: 60))
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-                .frame(maxWidth: .infinity, minHeight: 132)
-                .background(Color.accentColor.opacity(0.09), in: RoundedRectangle(cornerRadius: 18))
-            Text(page.title).font(.largeTitle.bold())
-            Text(page.detail)
-                .font(.title3)
-                .multilineTextAlignment(.center)
-                .lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(minHeight: 105)
+            illustration
+                .frame(maxWidth: .infinity)
+                .frame(height: 190)
+                .background(LinearGradient(colors: [Color(red: 0.21, green: 0.15, blue: 0.41),
+                                                    Color(red: 0.07, green: 0.25, blue: 0.31)],
+                                           startPoint: .topLeading, endPoint: .bottomTrailing))
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            VStack(spacing: 10) {
+                Text(page.title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                Text(page.detail).font(.title3).multilineTextAlignment(.center)
+                    .lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+            }
+            Label(page.hint, systemImage: page.symbol)
+                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 40)
+            Divider()
             HStack {
                 Button("Back") { if index > 0 { index -= 1 } }
                     .disabled(index == 0)
                 Spacer()
-                Text("\(index + 1) of \(pages.count)").foregroundStyle(.secondary)
+                ProgressView(value: Double(index + 1), total: Double(pages.count))
+                    .frame(width: 110).accessibilityLabel("Tour progress")
                 Spacer()
-                Button(index == pages.count - 1 ? "Done" : "Next") {
+                Button(index == pages.count - 1 ? "Finish tour" : "Continue") {
                     if index < pages.count - 1 { index += 1 } else { complete() }
                 }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
             }
+            .controlSize(.large)
         }
-        .padding(32)
-        .frame(idealWidth: 640)
+        .padding(.horizontal, 32)
+        .padding(.top, 40)
+        .padding(.bottom, 24)
+        .frame(idealWidth: 660)
+    }
+
+    @ViewBuilder private var illustration: some View {
+        switch index {
+        case 0:
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().scaledToFit().frame(height: 146)
+                .shadow(color: .black.opacity(0.25), radius: 12, y: 7)
+                .accessibilityHidden(true)
+        case 1:
+            HStack(spacing: 10) {
+                example("Browser", symbol: "globe")
+                Label("Zone 2", systemImage: "cursorarrow")
+                    .font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.mint.opacity(0.14))
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.mint, style: StrokeStyle(lineWidth: 2, dash: [6, 4])))
+            }
+            .padding(28).accessibilityHidden(true)
+        default:
+            VStack(spacing: 12) {
+                if index == 2 {
+                    Picker("Sample tabs", selection: $notes) {
+                        Text("Browser").tag(false)
+                        Text("Notes").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 220)
+                    example(notes ? "Notes" : "Browser", symbol: notes ? "note.text" : "globe")
+                } else {
+                    Picker("Sample workspace", selection: $meetings) {
+                        Text("Research").tag(false)
+                        Text("Meetings").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 220)
+                    HStack(spacing: 10) {
+                        example(meetings ? "Video call" : "Browser", symbol: meetings ? "video" : "globe")
+                        example("Notes", symbol: "note.text").frame(maxWidth: 155)
+                    }
+                }
+            }
+            .padding(.horizontal, 42).padding(.vertical, 20)
+            .environment(\.colorScheme, .dark)
+        }
+    }
+
+    private func example(_ title: String, symbol: String) -> some View {
+        Label(title, systemImage: symbol)
+            .font(.headline).foregroundStyle(.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color.white.opacity(0.12))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.white.opacity(0.4)))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private func complete() {

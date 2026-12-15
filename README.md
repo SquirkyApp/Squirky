@@ -1,6 +1,10 @@
+![Squirky · Tame your Mac](brand/banner.svg)
+
 # Squirky
 
-**Tame your Mac.** A workstation command center for macOS.
+**A workstation command center for macOS** · Swift, SwiftUI and AppKit · GPLv3 · Source preview
+
+[Build](#build) · [First tasks](#help-build-it) · [Code map](docs/community/ARCHITECTURE.md) · [Brand kit](brand/README.md)
 
 Put your editor, terminal and browser in one tab strip. Keep a reference window beside them. When you need room, drag **↔** to span both zones, then shrink the stack again without rearranging every window.
 
@@ -41,9 +45,17 @@ To run the app in Xcode or review macOS permissions, see the [developer guide](d
 
 ## Help build it
 
-- **Have a Mac and 10 minutes?** Test one connection in the [compatibility matrix](docs/community/COMPATIBILITY.md). Tell us what you actually saw or heard.
-- **Learning Swift?** Start with the [first issues](docs/community/ROADMAP.md), including small geometry fixtures that need no extra monitor.
-- **Know AppKit or CoreAudio?** See the [architecture map](docs/community/ARCHITECTURE.md) and help test wake, dock changes and window recovery.
+Pick one small task. Each issue has a starting file and an acceptance check.
+
+| If you like… | Start here | What to share |
+| --- | --- | --- |
+| Swift | [#1 · Another screen above the laptop](../../issues/1) | A geometry test in [ZoneTabChecks.swift](Tests/ZoneTabChecks.swift) |
+| Design | [#21 · Make zone feedback clearer](../../issues/21) | A high-contrast mockup or a patch for Reduced Transparency |
+| Accessibility | [#22 · Try the tab strip with VoiceOver](../../issues/22) | The first action that is hard to reach or understand |
+| Hardware | [#10 · One Samsung, two cables](../../issues/10) | The [test matrix](docs/community/COMPATIBILITY.md) with observed brightness and playback |
+| Documentation | [#23 · Try a fresh checkout](../../issues/23) | The first unclear instruction and a suggested edit |
+
+[All 24 starting tasks](docs/community/ROADMAP.md) · [Contributor guide](CONTRIBUTING.md) · [Discussions](../../discussions)
 
 Read [Contributing](CONTRIBUTING.md), our [Code of Conduct](CODE_OF_CONDUCT.md) and [reporting guidance](SECURITY.md). See the [changelog](CHANGELOG.md) and [extension proposal](docs/community/EXTENSIONS.md).
 

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500" role="img" aria-labelledby="title">
+<title id="title">Squirky • Tame your Mac. Open-source tools for macOS</title>
+<defs>
+ <linearGradient id="sky" x1="0" x2="1" y1="0" y2=".5"><stop stop-color="#111125"/><stop offset=".6" stop-color="#241b46"/><stop offset="1" stop-color="#493481"/></linearGradient>
+ <linearGradient id="mint" x1=".1" x2=".6" y1="0" y2="1"><stop stop-color="#c0fff9"/><stop offset=".5" stop-color="#69f1dc"/><stop offset="1" stop-color="#08b4d1"/></linearGradient>
+ <pattern id="dots" width="29" height="29" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.3" fill="#b3aaff" opacity=".22"/></pattern>
+ <g id="spark"><path d="M0-21Q1 0 21 0Q0 0 0 21Q-1 0-21 0Q0 0 0-21" fill="#ffdb88"/></g>
+</defs>
+<rect width="1280" height="500" rx="30" fill="url(#sky)"/>
+<rect x="578" y="0" width="702" height="500" rx="30" fill="url(#dots)"/>
+<g fill="none" stroke="#a697ff" opacity=".35"><circle cx="951" cy="250" r="206"/><circle cx="951" cy="250" r="260"/><circle cx="951" cy="250" r="329"/></g>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<text x="78" y="100" font-size="20" font-weight="bold" letter-spacing="4" fill="#8cebdc">OPEN SOURCE   /   macOS</text>
+<text x="68" y="249" font-size="148" font-weight="bold" letter-spacing="-8" fill="white">Squirky</text>
+<text x="76" y="346" font-size="66" font-weight="bold" letter-spacing="-3" fill="#8bf5e2">Tame your Mac.</text>
+<text x="80" y="418" font-size="26" fill="#d0cce8">Window tabs · Workspaces · Capture · Displays</text>
+</g>
+<g transform="translate(697 -2) scale(4) rotate(-9 64 64)">
+<g fill="none" stroke-width="9" stroke-linecap="round">
+<path stroke="#3cdcd5" d="M44 70 Q34 98 20 79M84 70 Q94 98 108 79"/>
+<path stroke="#1dbfda" d="M53 72 Q46 111 29 97M75 72 Q82 111 99 97"/>
+<path stroke="#57f2d7" d="M60 76Q60 102 49 108M68 76Q68 102 79 108"/>
+</g>
+<path d="M64 15Q72 15 94 44 Q103 57 90 58L91 68Q92 83 64 83Q36 83 37 68L38 58Q25 57 34 44Q56 15 64 15" fill="url(#mint)"/>
+<path d="M50 40L60 29" stroke="#fff" stroke-linecap="round" stroke-width="5" opacity=".75"/>
+<rect x="39" y="50" width="50" height="24" rx="12" fill="#171833"/>
+<ellipse cx="53" cy="62" rx="4" ry="6" fill="#f4fffa"/>
+<path d="M69 63q5-8 10 0" stroke="#f4fffa" fill="none" stroke-linecap="round" stroke-width="4"/>
+</g>
+<use href="#spark" x="1112" y="94"/><use href="#spark" x="730" y="213"/><use href="#spark" transform="translate(1190 300) scale(.6)"/>
+</svg>
