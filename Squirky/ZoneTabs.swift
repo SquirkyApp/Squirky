@@ -387,11 +387,75 @@ private final class DeskStackDragHandle: NSView {
     var finish: ((CGPoint?) -> Void)?
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
-    static func width(strip: CGFloat, tabs: Int) -> CGFloat {
-        let spare = strip - 38 - CGFloat(tabs) * 110
-        if spare >= 216 { return 216 }
-        if spare >= 110 || strip >= 360 { return 110 }
-        return 32
+    static let iconWidth: CGFloat = 32
+    static let helpText = "Drag to move the stack. Click here, then click a zone to span. Escape cancels."
+    private var hint: NSPanel?
+    private var hoverDelay: DispatchWorkItem?
+
+    static func hintFrame(for icon: CGRect, in work: CGRect) -> CGRect {
+        let width = min(254, work.width)
+        let height: CGFloat = 72
+        let x = max(work.minX, min(icon.maxX - width, work.maxX - width))
+        let y = icon.minY - 6 - height
+        return CGRect(x: x, y: y >= work.minY ? y : icon.maxY + 6, width: width, height: height)
+    }
+
+    static func guide(size: CGSize) -> NSView {
+        let view = NSVisualEffectView(frame: CGRect(origin: .zero, size: size))
+        view.material = .popover
+        view.state = .active
+        view.wantsLayer = true
+        view.layer?.cornerRadius = 12
+        view.layer?.masksToBounds = true
+        for (index, row) in [("Drag", "Move the stack"), ("Click", "Then click a zone to span")].enumerated() {
+            let y = 42 - index * 28
+            let key = NSTextField(labelWithString: row.0)
+            key.font = .systemFont(ofSize: 12, weight: .semibold)
+            key.alignment = .center
+            key.wantsLayer = true
+            key.layer?.cornerRadius = 5
+            key.layer?.backgroundColor = NSColor.controlAccentColor.withAlphaComponent(0.18).cgColor
+            key.frame = NSRect(x: 12, y: y, width: 48, height: 18)
+            let meaning = NSTextField(labelWithString: row.1)
+            meaning.font = .systemFont(ofSize: 12)
+            meaning.frame = NSRect(x: 68, y: y, width: 178, height: 18)
+            view.addSubview(key)
+            view.addSubview(meaning)
+        }
+        return view
+    }
+
+    private func showGuide() {
+        guard hovering, hint == nil, let window, window.isVisible, let screen = window.screen,
+              NSEvent.pressedMouseButtons == 0 else { return }
+        let icon = window.convertToScreen(convert(bounds, to: nil))
+        guard icon.contains(NSEvent.mouseLocation) else { return }
+        let frame = Self.hintFrame(for: icon, in: screen.visibleFrame)
+        let panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.ignoresMouseEvents = true
+        panel.hidesOnDeactivate = false
+        panel.animationBehavior = .none
+        panel.contentView = Self.guide(size: frame.size)
+        hint = panel
+        window.addChildWindow(panel, ordered: .above)
+        panel.orderFrontRegardless()
+    }
+
+    private func hideGuide() {
+        hoverDelay?.cancel()
+        hoverDelay = nil
+        if let hint {
+            hint.parent?.removeChildWindow(hint)
+            hint.orderOut(nil)
+            self.hint = nil
+        }
+    }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        hideGuide()
+        super.viewWillMove(toWindow: newWindow)
     }
     private var hovering = false { didSet { needsDisplay = true } }
     private var hoverArea: NSTrackingArea?
@@ -403,31 +467,32 @@ private final class DeskStackDragHandle: NSView {
         addTrackingArea(area)
         hoverArea = area
     }
-    override func mouseEntered(with event: NSEvent) { hovering = true }
-    override func mouseExited(with event: NSEvent) { hovering = false }
+    override func mouseEntered(with event: NSEvent) {
+        hideGuide()
+        hovering = true
+        let delay = DispatchWorkItem { [weak self] in self?.showGuide() }
+        hoverDelay = delay
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: delay)
+    }
+    override func mouseExited(with event: NSEvent) {
+        hovering = false
+        hideGuide()
+    }
     override func draw(_ dirtyRect: NSRect) {
-        let pill = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 3), xRadius: 8, yRadius: 8)
-        NSColor.controlAccentColor.withAlphaComponent(hovering ? 0.32 : 0.14).setFill()
-        pill.fill()
-        NSColor.labelColor.withAlphaComponent(hovering ? 0.35 : 0.14).setStroke()
-        pill.stroke()
-        func label(_ text: String, x: CGFloat, y: CGFloat, size: CGFloat) {
-            let style: [NSAttributedString.Key: Any] = [
-                .font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: NSColor.labelColor
-            ]
-            let string = text as NSString
-            let height = string.size(withAttributes: style).height
-            string.draw(at: CGPoint(x: x, y: floor(y - height / 2)), withAttributes: style)
+        if hovering {
+            NSColor.controlAccentColor.withAlphaComponent(0.24).setFill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 3), xRadius: 7, yRadius: 7).fill()
         }
-        label("↔", x: 8, y: bounds.midY, size: 17)
-        if bounds.width >= 216 {
-            label("Drag to move  ·  Click to span", x: 30, y: bounds.midY, size: 12)
-        } else if bounds.width >= 110 {
-            label("Drag to move", x: 28, y: bounds.midY + 5.5, size: 10)
-            label("Click to span", x: 28, y: bounds.midY - 5.5, size: 10)
-        }
+        let arrow = "↔" as NSString
+        let style: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 18, weight: .semibold), .foregroundColor: NSColor.labelColor
+        ]
+        let size = arrow.size(withAttributes: style)
+        arrow.draw(at: NSPoint(x: floor(bounds.midX - size.width / 2), y: floor(bounds.midY - size.height / 2)),
+                   withAttributes: style)
     }
     override func mouseDown(with event: NSEvent) {
+        hideGuide()
         guard let window, begin?() == true else { return }
         var clicked = false
         let initialMouse = window.convertPoint(toScreen: event.locationInWindow)
@@ -1478,14 +1543,13 @@ final class DeskZoneTabs: ObservableObject {
         background.blendingMode = .behindWindow
         background.state = .active
         background.autoresizingMask = [.width, .height]
-        let handleWidth = DeskStackDragHandle.width(strip: size.width, tabs: group.members.count)
+        let handleWidth = DeskStackDragHandle.iconWidth
         let handle = DeskStackDragHandle(frame: NSRect(x: size.width - 34 - handleWidth, y: 0,
                                                         width: handleWidth, height: size.height))
         handle.autoresizingMask = [.minXMargin]
-        handle.toolTip = "Drag to move the stack. Click, then click a zone to span. Escape cancels."
         handle.setAccessibilityElement(true)
         handle.setAccessibilityLabel("Move or span entire stack")
-        handle.setAccessibilityHelp(handle.toolTip)
+        handle.setAccessibilityHelp(DeskStackDragHandle.helpText)
         handle.begin = { [weak self] in
             guard let self, enabled, !isHandlingStackMove, !suspended,
                   group.members.allSatisfy({ PlacedWindows.assignments[$0.id]?.tabKey == group.key }) else { return false }

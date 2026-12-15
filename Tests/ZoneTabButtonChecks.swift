@@ -82,9 +82,16 @@ private final class TrackingPanel: NSPanel {
             handle.finish = { drops.append($0) }
             var previews: [CGPoint] = []
             handle.preview = { previews.append($0) }
-            precondition(DeskStackDragHandle.width(strip: 1168, tabs: 4) == 216)
-            precondition(DeskStackDragHandle.width(strip: 500, tabs: 3) == 110)
-            precondition(DeskStackDragHandle.width(strip: 255, tabs: 2) == 32)
+            precondition(DeskStackDragHandle.iconWidth == 32)
+            let work = CGRect(x: -1440, y: -180, width: 1440, height: 900)
+            for icon in [CGRect(x: -1438, y: 690, width: 32, height: 30),
+                         CGRect(x: -70, y: -178, width: 32, height: 30)] {
+                let frame = DeskStackDragHandle.hintFrame(for: icon, in: work)
+                precondition(work.contains(frame) && !frame.intersects(icon))
+                let labels = DeskStackDragHandle.guide(size: frame.size).subviews.compactMap { $0 as? NSTextField }
+                precondition(labels.map(\.stringValue) == ["Drag", "Move the stack", "Click", "Then click a zone to span"])
+                precondition(labels.allSatisfy { $0.intrinsicContentSize.width <= $0.frame.width })
+            }
             let original = panel.frame
             NSApp.postEvent(event(.leftMouseUp, x: 100), atStart: true)
             NSApp.postEvent(event(.leftMouseDragged, x: 100), atStart: true)
