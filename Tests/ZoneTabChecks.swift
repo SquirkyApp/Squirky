@@ -102,6 +102,17 @@ expect(DeskZoneTabRules.spanZones(anchor: 2, target: 1, rects: rowZones) == [1, 
 expect(DeskZoneTabRules.spanZones(anchor: 1, target: 1, rects: rowZones) == [1], "Stack can shrink to its anchor zone")
 expect(DeskZoneTabRules.spanZones(anchor: 1, target: 3, rects: rowZones.filter { $0.key != 2 }) == nil, "A gap is not a valid rectangular span")
 expect(DeskZoneTabRules.spanZones(anchor: 1, target: 9, rects: rowZones) == nil, "Unknown resize destinations rejected")
+let joinedEdges = [1: CGRect(x: 0, y: 30, width: 854, height: 1329),
+                   2: CGRect(x: 853, y: 30, width: 855, height: 1329),
+                   3: CGRect(x: 1708.0664, y: 30, width: 1702.93, height: 1329)]
+expect(DeskZoneTabRules.spanZones(anchor: 1, target: 2, rects: joinedEdges) == [1, 2], "A one-point vertical seam must allow click to span")
+expect(DeskZoneTabRules.spanZones(anchor: 2, target: 1, rects: joinedEdges) == [1, 2], "A shared edge allows leftward spanning")
+expect(DeskZoneTabRules.spanZones(anchor: 1, target: 3, rects: joinedEdges) == [1, 2, 3], "A shared edge still includes intermediate panels")
+let rows = joinedEdges.mapValues { CGRect(x: $0.minY, y: $0.minX, width: $0.height, height: $0.width) }
+expect(DeskZoneTabRules.spanZones(anchor: 1, target: 2, rects: rows) == [1, 2], "A horizontal seam is also valid")
+var largerOverlap = joinedEdges
+largerOverlap[2] = CGRect(x: 852, y: 30, width: 856, height: 1329)
+expect(DeskZoneTabRules.spanZones(anchor: 1, target: 2, rects: largerOverlap) == nil, "Two-point overlaps still fail")
 let overlapZones = [1: CGRect(x: 0, y: 0, width: 150, height: 200), 2: CGRect(x: 100, y: 0, width: 100, height: 200)]
 expect(DeskZoneTabRules.spanZones(anchor: 1, target: 2, rects: overlapZones) == nil, "Overlapping zones cannot form a valid span")
 print("PASS: Whole-stack rectangular span expansion, contraction, gap and overlap rejection")
@@ -112,6 +123,17 @@ expect(reserved.maxY == full.maxY && reserved.width == full.width, "Reservation 
 expect(full.height - reserved.height == DeskZoneTabRules.stripHeight, "Exactly one strip height is reserved")
 expect(DeskZoneTabRules.matchesStackArea(full, zone: full), "Full-zone snapping can form a stack")
 expect(DeskZoneTabRules.matchesStackArea(reserved, zone: full), "Existing exact reserved geometry recovers after restart")
+// A snap may apply the inset origin before the application accepts the smaller height.
+let spanZone = CGRect(x: 0, y: 30, width: 1708, height: 1329)
+let pendingJoin = CGRect(x: 0, y: 60, width: 1708, height: 1329)
+expect(DeskZoneTabRules.matchesStackArea(pendingJoin, zone: spanZone), "Full-height arrival below the strip joins an existing span")
+expect(DeskZoneTabRules.matchesRecoveryArea(pendingJoin, zone: spanZone), "A partial join survives restart")
+expect(DeskZoneTabRules.canMigrateReservation(current: pendingJoin, full: spanZone, previousContent: nil), "Resize a new member once to the reserved height")
+for other in [pendingJoin.offsetBy(dx: 10, dy: 0), pendingJoin.offsetBy(dx: 0, dy: 15),
+              pendingJoin.insetBy(dx: 8, dy: 0), CGRect(x: 0, y: 60, width: 1708, height: 1314)] {
+    expect(!DeskZoneTabRules.matchesRecoveryArea(other, zone: spanZone), "Partial overlap cannot recover an unrelated window")
+    expect(!DeskZoneTabRules.canMigrateReservation(current: other, full: spanZone, previousContent: nil), "A manual adjustment cannot be pulled into the stack")
+}
 let shifted = reserved.offsetBy(dx: 0, dy: -DeskZoneTabRules.stripHeight)
 expect(DeskZoneTabRules.matchesRecoveryArea(shifted, zone: full), "Exactly shifted old reservation is eligible for grouped recovery")
 expect(!DeskZoneTabRules.matchesStackArea(shifted, zone: full), "Shifted recovery must not broaden normal membership")

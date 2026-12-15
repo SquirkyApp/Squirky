@@ -76,6 +76,7 @@ enum DeskZoneTabRules {
     /// full-zone geometry or our exact old content frame; manual edits win.
     static func canMigrateReservation(current: CGRect, full: CGRect, previousContent: CGRect?) -> Bool {
         matchesZone(current, zone: full, tolerance: 4) ||
+            matchesPartialInset(current, zone: full) ||
             previousContent.map { matchesZone(current, zone: $0, tolerance: 4) } == true
     }
 
@@ -117,8 +118,16 @@ enum DeskZoneTabRules {
             abs(current.maxY - expected.maxY) <= 96
     }
 
+    // Some apps accept the new origin but keep the full height. Admit only
+    // this exact partial snap so reconciliation can finish the size change.
+    private static func matchesPartialInset(_ window: CGRect, zone: CGRect) -> Bool {
+        guard let content = contentRect(in: zone) else { return false }
+        return matchesZone(window, zone: CGRect(origin: content.origin, size: zone.size))
+    }
+
     static func matchesStackArea(_ window: CGRect, zone: CGRect) -> Bool {
-        matchesZone(window, zone: zone) || contentRect(in: zone).map { matchesZone(window, zone: $0) } == true
+        matchesZone(window, zone: zone) || matchesPartialInset(window, zone: zone) ||
+            contentRect(in: zone).map { matchesZone(window, zone: $0) } == true
     }
 
     /// Some macOS work-area changes leave a previously reserved stack aligned
@@ -164,15 +173,19 @@ enum DeskZoneTabRules {
                 rect.minY >= bounds.minY - 1 && rect.maxY <= bounds.maxY + 1
         }.sorted()
         guard members.contains(anchor), members.contains(target) else { return nil }
-        let area = members.reduce(CGFloat(0)) { $0 + rects[$1]!.width * rects[$1]!.height }
+        var area = members.reduce(CGFloat(0)) { $0 + rects[$1]!.width * rects[$1]!.height }
         let tolerance = max(4, bounds.width * bounds.height * 0.002)
-        guard abs(area - bounds.width * bounds.height) <= tolerance else { return nil }
         for (index, id) in members.enumerated() {
             for other in members.dropFirst(index + 1) {
                 let overlap = rects[id]!.intersection(rects[other]!)
-                if !overlap.isNull && overlap.width * overlap.height > 1 { return nil }
+                guard !overlap.isNull else { continue }
+                // Adjacent zones can share a one-point edge along an entire
+                // display. Count the shared strip once when checking coverage.
+                guard min(overlap.width, overlap.height) <= 1 else { return nil }
+                area -= overlap.width * overlap.height
             }
         }
+        guard abs(area - bounds.width * bounds.height) <= tolerance else { return nil }
         return members
     }
 
