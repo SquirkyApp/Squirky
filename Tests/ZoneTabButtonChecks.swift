@@ -89,6 +89,41 @@ private final class TrackingPanel: NSPanel {
             precondition(previews == [panel.convertPoint(toScreen: CGPoint(x: 100, y: 12))], "Preview \(previews) dropped \(drops) panel \(panel.windowNumber)")
             precondition(drops.count == 1 && drops[0] == previews.first && panel.frame == original)
             drops.removeAll()
+            var picks = 0
+            handle.pick = { _ in picks += 1 }
+            func gesture(_ mode: StackResizeGesture, to x: CGFloat) {
+                handle.gesture = { mode }
+                NSApp.postEvent(event(.leftMouseUp, x: x), atStart: true)
+                if x != 265 { NSApp.postEvent(event(.leftMouseDragged, x: x), atStart: true) }
+                handle.mouseDown(with: event(.leftMouseDown, x: 265))
+            }
+            gesture(.drag, to: 265)
+            precondition(picks == 0 && drops.count == 1 && drops[0] == nil)
+            gesture(.both, to: 266)
+            gesture(.click, to: 265)
+            precondition(picks == 2 && drops.count == 1, "Picking defers the drop until zone selection")
+            gesture(.click, to: 100)
+            precondition(picks == 2 && drops.count == 2 && drops[1] == nil)
+            gesture(.both, to: 100)
+            precondition(picks == 2 && drops.count == 3 && drops[2] == previews.first)
+            drops.removeAll()
+            let picker = StackZonePicker()
+            func startPick(valid: Bool) {
+                picker.start(panel: panel, valid: { valid }, preview: { _ in }, finish: { drops.append($0) })
+            }
+            startPick(valid: true)
+            NSApp.sendEvent(event(.leftMouseDown, x: 105))
+            precondition(drops == [panel.convertPoint(toScreen: CGPoint(x: 105, y: 12))], "Second click must commit once")
+            picker.cancel()
+            startPick(valid: false)
+            NSApp.sendEvent(event(.leftMouseDown, x: 140))
+            precondition(drops.count == 2 && drops.last! == nil, "An invalidated display cannot receive a drop")
+            startPick(valid: true)
+            NSApp.sendEvent(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+                windowNumber: panel.windowNumber, context: nil, characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}",
+                isARepeat: false, keyCode: 53)!)
+            precondition(drops.count == 3 && drops.last! == nil, "Escape must cancel the picker")
+            drops.removeAll()
             let preview = DeskSpanPreview.panel(frame: CGRect(x: 0, y: 0, width: 300, height: 100))
             precondition(preview.ignoresMouseEvents && preview.styleMask.contains(.nonactivatingPanel))
             let view = preview.contentView as! DeskSpanPreview
@@ -114,6 +149,6 @@ private final class TrackingPanel: NSPanel {
         button.mouseDown(with: event(.leftMouseDown, x: 30))
         precondition(finishes.count == completed + 1 && finishes.last! == nil && clicks == 2)
         precondition(tracking.last == false)
-        print("Zone tab native control checks passed: first-click/non-key acceptance, exact action dispatch, disabled control, context moves, queued drag/click distinction, lost releases and mid-drag display reconfiguration. No on-screen windows or global input events.")
+        print("Zone tab native control checks passed: first-click/non-key acceptance, exact action dispatch, disabled control, context moves, click, drag and combined stack resize modes, zone selection and cancellation, lost releases and mid-drag display reconfiguration. No on-screen windows or global input events.")
     }
 }

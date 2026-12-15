@@ -22,7 +22,7 @@ Put your editor, terminal and browser in one tab strip. Keep a reference window 
 
 1. Open the menu bar app and enable **Zone Tabs**. Allow Accessibility for window control.
 2. Snap two ordinary windows to the same zone. Switch tabs and drag a tab sideways to reorder. Drag it away to detach it. **× closes the underlying window.**
-3. Use **⠿** to move the stack. Drag **↔** to highlight a span and release to resize it. Escape cancels.
+3. Use **⠿** to move the stack. Drag **↔** and release, or click **↔** and then click the last zone in the highlighted span. Escape cancels. Choose **Both**, **Drag**, or **Click to select** under **Zone tabs and Dock badges → Resize stack**. These options are in the current source build. Preview 3 supports dragging only.
 4. Open **Workspaces** and preview a different arrangement. Check the map before applying. Undo restores windows that still occupy their assigned positions.
 
 ## What else is inside?
