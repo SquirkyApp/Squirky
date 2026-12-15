@@ -82,6 +82,9 @@ private final class TrackingPanel: NSPanel {
             handle.finish = { drops.append($0) }
             var previews: [CGPoint] = []
             handle.preview = { previews.append($0) }
+            precondition(DeskStackDragHandle.width(strip: 1168, tabs: 4) == 216)
+            precondition(DeskStackDragHandle.width(strip: 500, tabs: 3) == 110)
+            precondition(DeskStackDragHandle.width(strip: 255, tabs: 2) == 32)
             let original = panel.frame
             NSApp.postEvent(event(.leftMouseUp, x: 100), atStart: true)
             NSApp.postEvent(event(.leftMouseDragged, x: 100), atStart: true)
@@ -125,6 +128,12 @@ private final class TrackingPanel: NSPanel {
             let view = preview.contentView as! DeskSpanPreview
             view.cells = [.init(rect: CGRect(x: 0, y: 0, width: 150, height: 100), selected: true, number: 1),
                           .init(rect: CGRect(x: 150, y: 0, width: 150, height: 100), selected: false, number: 2)]
+            precondition(view.instruction.contains("Release to move"))
+            view.action = .span
+            precondition(view.instruction.contains("1 zone"))
+            view.cells[1] = .init(rect: view.cells[1].rect, selected: true, number: 2)
+            precondition(view.instruction.contains("2 zones") && view.instruction.contains("Esc"))
+            view.cells[1] = .init(rect: view.cells[1].rect, selected: false, number: 2)
             let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
             view.cacheDisplay(in: view.bounds, to: bitmap)
             let y = bitmap.pixelsHigh / 2

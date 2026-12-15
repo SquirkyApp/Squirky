@@ -240,10 +240,22 @@ private final class DeskTabButton: NSButton {
     }
 }
 
-/// Dedicated handle keeps tab clicks and native window drags independent.
-/// A drag-only, click-through preview. Keep the real tab panel stationary
-/// so the resize handle stays in the same coordinate system until mouse-up.
+/// Click-through while dragging, interactive while choosing a span.
 final class DeskSpanPreview: NSView {
+    enum Action { case move, span }
+    var action: Action = .move {
+        didSet { if action != oldValue { needsDisplay = true } }
+    }
+    var instruction: String {
+        let count = cells.filter { $0.selected }.count
+        if count == 0 { return "Choose a zone  ·  Esc to cancel" }
+        switch action {
+        case .move: return "Release to move the stack  ·  Esc to cancel"
+        case .span:
+            let selection = count == 1 ? "1 zone" : "\(count) zones"
+            return "Click to span \(selection)  ·  Esc to cancel"
+        }
+    }
     struct Cell: Equatable {
         let rect: CGRect
         let selected: Bool
@@ -283,6 +295,18 @@ final class DeskSpanPreview: NSView {
             label.draw(at: CGPoint(x: rect.midX - size.width / 2, y: rect.midY - size.height / 2),
                        withAttributes: attributes)
         }
+
+        // Draw directly on the existing overlay so the hint never intercepts a click.
+        let hint = instruction as NSString
+        let style: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: 13, weight: .semibold), .foregroundColor: NSColor.white
+        ]
+        let size = hint.size(withAttributes: style)
+        let bubble = CGRect(x: floor(bounds.midX - size.width / 2) - 16, y: bounds.maxY - 88,
+                            width: size.width + 32, height: 36)
+        NSColor.black.withAlphaComponent(0.88).setFill()
+        NSBezierPath(roundedRect: bubble, xRadius: 18, yRadius: 18).fill()
+        hint.draw(at: CGPoint(x: bubble.minX + 16, y: floor(bubble.midY - size.height / 2)), withAttributes: style)
     }
 
     static func panel(frame: CGRect) -> NSPanel {
@@ -363,9 +387,45 @@ private final class DeskStackDragHandle: NSView {
     var finish: ((CGPoint?) -> Void)?
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+    static func width(strip: CGFloat, tabs: Int) -> CGFloat {
+        let spare = strip - 38 - CGFloat(tabs) * 110
+        if spare >= 216 { return 216 }
+        if spare >= 110 || strip >= 360 { return 110 }
+        return 32
+    }
+    private var hovering = false { didSet { needsDisplay = true } }
+    private var hoverArea: NSTrackingArea?
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let hoverArea { removeTrackingArea(hoverArea) }
+        let area = NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
+                                  owner: self, userInfo: nil)
+        addTrackingArea(area)
+        hoverArea = area
+    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
     override func draw(_ dirtyRect: NSRect) {
-        ("↔" as NSString).draw(at: NSPoint(x: 7, y: 5), withAttributes: [
-            .font: NSFont.systemFont(ofSize: 18), .foregroundColor: NSColor.secondaryLabelColor])
+        let pill = NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 3), xRadius: 8, yRadius: 8)
+        NSColor.controlAccentColor.withAlphaComponent(hovering ? 0.32 : 0.14).setFill()
+        pill.fill()
+        NSColor.labelColor.withAlphaComponent(hovering ? 0.35 : 0.14).setStroke()
+        pill.stroke()
+        func label(_ text: String, x: CGFloat, y: CGFloat, size: CGFloat) {
+            let style: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: NSColor.labelColor
+            ]
+            let string = text as NSString
+            let height = string.size(withAttributes: style).height
+            string.draw(at: CGPoint(x: x, y: floor(y - height / 2)), withAttributes: style)
+        }
+        label("↔", x: 8, y: bounds.midY, size: 17)
+        if bounds.width >= 216 {
+            label("Drag to move  ·  Click to span", x: 30, y: bounds.midY, size: 12)
+        } else if bounds.width >= 110 {
+            label("Drag to move", x: 28, y: bounds.midY + 5.5, size: 10)
+            label("Click to span", x: 28, y: bounds.midY - 5.5, size: 10)
+        }
     }
     override func mouseDown(with event: NSEvent) {
         guard let window, begin?() == true else { return }
@@ -1406,7 +1466,7 @@ final class DeskZoneTabs: ObservableObject {
     }
 
     private func tabHint(_ title: String, badge: String?) -> String {
-        title + " — drag to reorder or drag away to detach; Control-click for tab actions" + (badge == nil ? "" : " — app-wide Dock badge")
+        title + " — Click to switch. Drag sideways to reorder or away to detach. Control-click for more actions." + (badge == nil ? "" : " — app-wide Dock badge")
     }
 
     private func makeStrip(group: DeskTabGroup, size: CGSize) -> NSView {
@@ -1418,7 +1478,9 @@ final class DeskZoneTabs: ObservableObject {
         background.blendingMode = .behindWindow
         background.state = .active
         background.autoresizingMask = [.width, .height]
-        let handle = DeskStackDragHandle(frame: NSRect(x: size.width - 62, y: 0, width: 28, height: size.height))
+        let handleWidth = DeskStackDragHandle.width(strip: size.width, tabs: group.members.count)
+        let handle = DeskStackDragHandle(frame: NSRect(x: size.width - 34 - handleWidth, y: 0,
+                                                        width: handleWidth, height: size.height))
         handle.autoresizingMask = [.minXMargin]
         handle.toolTip = "Drag to move the stack. Click, then click a zone to span. Escape cancels."
         handle.setAccessibilityElement(true)
@@ -1472,7 +1534,10 @@ final class DeskZoneTabs: ObservableObject {
                     add(section.getRect(on: screen), target.zoneNumbers.contains(number), number)
                 }
             }
-            (panel.contentView as? DeskSpanPreview)?.cells = cells
+            if let view = panel.contentView as? DeskSpanPreview {
+                view.action = picking ? .span : .move
+                view.cells = cells
+            }
             if !panel.isVisible { panel.orderFrontRegardless() }
         }
         handle.preview = { [weak self] point in
@@ -1497,9 +1562,9 @@ final class DeskZoneTabs: ObservableObject {
         handle.finish = finish
         handle.pick = { [weak self, weak handle] in
             guard let self, let strip = handle?.window else { finish(nil); return }
+            picking = true
             render(group.members.first.flatMap { PlacedWindows.assignments[$0.id] })
             guard let overlay else { finish(nil); return }
-            picking = true
             let tracking = DeskTabTracking(in: strip)
             zonePicker.start(panel: overlay, valid: { [weak self] in
                 guard let self, tracking.current, enabled, !suspended else { return false }
@@ -1509,7 +1574,7 @@ final class DeskZoneTabs: ObservableObject {
             }, finish: finish)
         }
         background.addSubview(handle)
-        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: size.width - 66, height: size.height))
+        let scroll = NSScrollView(frame: NSRect(x: 0, y: 0, width: max(0, handle.frame.minX - 4), height: size.height))
         scroll.drawsBackground = false
         scroll.hasHorizontalScroller = true
         scroll.scrollerStyle = .overlay
