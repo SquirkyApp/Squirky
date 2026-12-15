@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Squirky Full Page Capture",
+  "version": "1.0.0",
+  "description": "Capture the current browser page locally into Squirky for annotations.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAoi4NQtL8teOU4dxXKs/9cEgA/cE9MxAoed5kLBm1/BYUI/LMN8+t/f8Zg9AT9homZZrNpwZ12Gca0wscbqAyiY6TxKImQ/e1ErEZpOWjcZw/JKMXAQwDO+PNSuJRFhNOTP3waFpYp+ZsJE4X2w+YXDyYRnyG/0J9hyb8VLhsZxelmQKqgbhHAeK9BQQoqctwowL4ZO7CC/X6LCRR2/JwkJsqXQ0zKxpFxc4emn5TGxy8M294QHhVBdMzwS1CxCdkqoZwmGfe/G1oxu1dvPSaKTF9McvbE0DY4I5EywegrVv2Zk098ogcHFCdHtQWKtlsUDflBUUwce9znZvWbcHG9wIDAQAB",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging"
+  ],
+  "action": {
+    "default_title": "Capture full page with Squirky",
+    "default_popup": "popup.html"
+  }
+}

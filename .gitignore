@@ -1,0 +1,10 @@
+.DS_Store
+*.xcuserstate
+*.xcbkptlist
+*.xcuserdatad/
+build/
+.vscode/
+buildServer.json
+*.code-workspace
+.compile
+.codegraph/

@@ -1,0 +1,23 @@
+import AppKit
+func expect(_ value: @autoclosure () -> Bool, _ message: String) { precondition(value(), message) }
+expect(DeskZoneSpanRules.modifierPressed(named: "Control + Shift", flags: [.control, .shift]), "Requested chord must activate span")
+expect(!DeskZoneSpanRules.modifierPressed(named: "Control + Shift", flags: .control), "Control alone only opens layout")
+expect(!DeskZoneSpanRules.modifierPressed(named: "Control + Shift", flags: .shift), "Shift alone only activates snap")
+expect(DeskZoneSpanRules.modifierPressed(named: "Control", flags: [.control, .shift]), "Adding Shift must preserve held Control")
+expect(DeskZoneSpanRules.modifierPressed(named: "Option", flags: [.option, .shift]), "Legacy modifier remains supported")
+expect(!DeskZoneSpanRules.modifierPressed(named: "None", flags: [.control, .shift]), "Disabled modifier remains disabled")
+expect(DeskZoneSpanRules.hoverThreshold(24) == 24, "Configured hover band must not be silently clamped to six")
+expect(DeskZoneSpanRules.hoverThreshold(-1) == 0 && DeskZoneSpanRules.hoverThreshold(100) == 48, "Hover range must be bounded")
+let left = NSRect(x: 0, y: 0, width: 500, height: 900)
+let right = NSRect(x: 500, y: 0, width: 500, height: 900)
+expect(verticalSeamDistance(mouseLocation: NSPoint(x: 518, y: 450), first: left, second: right, threshold: 24) == 18, "Near vertical edge must select pair")
+expect(verticalSeamDistance(mouseLocation: NSPoint(x: 530, y: 450), first: left, second: right, threshold: 24) == nil, "Far pointer must not span")
+expect(verticalSeamDistance(mouseLocation: NSPoint(x: 500, y: 950), first: left, second: right, threshold: 24) == nil, "Outside shared edge must not span")
+let upper = NSRect(x: 0, y: 450, width: 1000, height: 450)
+let lower = NSRect(x: 0, y: 0, width: 1000, height: 450)
+expect(horizontalSeamDistance(mouseLocation: NSPoint(x: 500, y: 432), first: upper, second: lower, threshold: 24) == 18, "Horizontal edge must span")
+// Fractional boundary from the owner's Productivity layout on a 5120-point display.
+let first = NSRect(x: 0, y: 0, width: 0.166796875 * 5120, height: 1400)
+let second = NSRect(x: 0.1666015625 * 5120, y: 0, width: 0.1669921875 * 5120, height: 1400)
+expect(verticalSeamDistance(mouseLocation: NSPoint(x: first.maxX + 15, y: 700), first: first, second: second, threshold: 24) != nil, "Fractional overlapping boundary must remain reachable")
+print("PASS: Control-Shift chord, held modifier preservation, legacy modifiers, configurable hover band, vertical/horizontal/fractional seams")

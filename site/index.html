@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Squirky — Your Mac workstation command center</title>
+<meta name="description" content="Group windows from different apps into tabs, span multiple zones and switch workspaces on macOS. Try a simulation of Squirky and help build it in Swift.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="demo.js" defer></script>
+</head>
+<body>
+<header>
+ <a href="./" class="brand"><img src="icon.svg" width="40" height="40" alt="">Squirky</a>
+ <nav><a href="#tools">Tools</a><a href="#contribute">Contribute</a><a href="../README.md" data-repo="">GitHub ↗</a></nav>
+</header>
+<main>
+ <section class="hero">
+  <div class="kicker">macOS &nbsp; / &nbsp; Developer preview</div>
+  <h1>Tame your <em>Mac.</em></h1>
+  <p>Stack apps in tabs, switch workspaces and keep your displays in sync. Capture a thought before you lose it. All from one menu bar.</p>
+  <div class="actions"><a class="primary" href="#demo">Try Zone Tabs ↓</a><a href="../docs/community/DEVELOPMENT.md" data-repo="#build">Build from source ↗</a></div>
+ </section>
+ <section id="demo" aria-label="Interactive Zone Tabs simulation">
+  <div class="screen">
+   <div class="menubar"><b>Zone Tabs</b><span>Interactive simulation</span><span>◫ &nbsp; ◩ &nbsp; 9:41</span></div>
+   <div class="desktop">
+    <div class="window reference">
+     <div class="bar"><i></i>Preview</div>
+     <div class="poster"><small>Field guide &nbsp; / &nbsp; 01</small>Orbit<span></span></div>
+    </div>
+    <div class="window stack">
+     <div class="strip">
+      <button data-tab="0" aria-pressed="true">Editor</button>
+      <button data-tab="1" aria-pressed="false">Notes</button>
+      <button data-tab="2" aria-pressed="false">Terminal</button>
+      <button id="resize" aria-label="Span both zones" title="Click or drag to resize">↔</button>
+     </div>
+     <div class="bar"><i></i><span id="title">Orbit.swift</span></div>
+     <div class="pane">
+      <pre><span>import</span> SwiftUI
+
+<span>struct</span> <b>Orbit</b>: View {
+    <span>var</span> body: <span>some</span> View {
+        <b>Text</b>(<strong>"Orbit"</strong>)
+            .font(.largeTitle)
+    }
+}</pre>
+     </div>
+     <div class="pane" hidden>
+      <h2>Launch checklist</h2>
+      <p>☑ &nbsp; Choose a typeface</p>
+      <p>☑ &nbsp; Sketch the cover</p>
+      <p>☐ &nbsp; Review the prototype</p>
+     </div>
+     <div class="pane" hidden><pre><strong>~/Orbit</strong> &nbsp;$ swift test
+
+Building for debugging…
+Build complete!
+
+<strong>✓</strong> 12 tests passed
+
+<strong>~/Orbit</strong> &nbsp;$ ▌</pre></div>
+    </div>
+    <div class="zones" hidden aria-hidden="true"><div>1</div><div>2</div></div>
+    <div class="pointer" hidden></div>
+   </div>
+  </div>
+  <div class="controls"><span id="help" aria-live="polite">Select a tab, then click or drag ↔ to span both zones.</span><button id="play">▷ Play demo</button></div>
+  <noscript><p>Enable JavaScript to try the simulation or <a href="zone-tabs.gif">watch the animated walkthrough</a>.</p></noscript>
+ </section>
+ <section id="tools">
+  <div class="kicker">Inside Squirky</div>
+  <h2>One menu bar. Many ways to work.</h2>
+  <div class="features">
+   <article><h3>Window zones</h3>Draw a layout for each display, snap windows into place and stack different apps in a single zone.</article>
+   <article><h3>Workspaces</h3>Preview a layout on the displays you have connected. Apply it, undo it or trigger it with a Stream Deck.</article>
+   <article><h3>Capture and OCR</h3>Capture a region, mark up an image or copy text from the screen for your next search.</article>
+   <article><h3>Monitor controls</h3>Adjust brightness and volume from the keyboard on supported hardware. Some speakers need an optional driver.</article>
+  </div>
+ </section>
+ <section id="contribute">
+  <div class="kicker">Swift &nbsp; / &nbsp; AppKit &nbsp; / &nbsp; SwiftUI</div>
+  <h2>Help shape the next build.</h2>
+  <p>Test a dock after waking your Mac, improve keyboard navigation or tackle a window management bug. Include your macOS version and steps to reproduce when reporting issues.</p>
+  <div class="actions"><a class="primary" href="../docs/community/ROADMAP.md" data-repo="/issues">Browse issues ↗</a><a href="../CONTRIBUTING.md" data-repo="/blob/main/CONTRIBUTING.md">Contributor guide ↗</a></div>
+ </section>
+</main>
+<footer>Squirky · GPLv3 <a href="zone-tabs.mp4" download>Demo MP4 ↓</a><a href="../NOTICE" data-repo="/blob/main/NOTICE">Credits and notices ↗</a></footer>
+</body>
+</html>

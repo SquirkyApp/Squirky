@@ -1,0 +1,17 @@
+Derived from DeskZones, a fork of MacsyZones. This independent preview preserves upstream credits.
+
+# Squirky Notices
+
+Squirky includes prior work maintained by VisualGraphX.
+
+This repository contains GPL-3 code derived from prior work copyright (C) 2024 Oğuzhan Eroğlu. Historical maintenance, branding and reliability improvements by VisualGraphX are acknowledged.
+
+Do not remove GPL-3 license notices when modifying or distributing this repository.
+
+Screenshot annotations use five unmodified source files from Macshot, copyright
+the Macshot authors (sw33tLie and contributors), licensed under GNU GPL version 3.
+Upstream: https://github.com/sw33tLie/macshot
+Revision: 6fdaa848f590b14b08479394576658e982e80bea
+See Squirky/MacshotCore/SOURCE.md and Macshot-GPL-3.0.txt for the source map
+and retained upstream license. Squirky' capture shell, library, and comments
+are separate additions; upstream Macshot is not installed as a companion app.

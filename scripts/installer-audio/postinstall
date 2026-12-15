@@ -1,0 +1,7 @@
+#!/bin/bash
+set -euo pipefail
+bundle=/Library/Audio/Plug-Ins/HAL/SquirkyAudio.driver
+/usr/bin/codesign --verify --strict "$bundle"
+/usr/sbin/chown -R root:wheel "$bundle"
+# Required to discover the new HAL device; briefly interrupts current audio.
+/usr/bin/killall coreaudiod || true

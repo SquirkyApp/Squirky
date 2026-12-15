@@ -1,0 +1,13 @@
+# Changelog
+
+## Unreleased · Source preview
+
+- Group windows from different apps with Zone Tabs. Move a group, highlight a multi-zone span, drag out a tab or close its window.
+- Preview and undo workspace changes on the current displays.
+- Capture and annotate windows and regions, extract text and trigger actions from the menu bar or Stream Deck.
+- Remember display layouts and approved speaker destinations. Respect manual speaker changes during reconnect.
+- Include a hardware test matrix and focused Swift checks for contributors.
+
+### Known limits
+
+Hardware support varies by monitor and cable. A call app pinned to a virtual speaker can bypass system fallback. Apps may decline window resizing. Verify real hardware before reporting a setup as supported. No signed distribution or automatic updates are provided with this source preview.
