@@ -176,3 +176,32 @@ For engineering inspection only, `bash scripts/package-team-release.sh --app-onl
 ../Squirky-Previews` packages a local prebuilt app without requiring an
 installed driver. This preview workflow does not sign for distribution,
 notarize or establish binary provenance. Keep preview files local.
+
+## Universal download for direct distribution
+
+Use a clean main checkout on the signing Mac. Keep the personal compatibility
+build and the separately installed audio driver out of the public disk image.
+In Xcode → Settings → Apple Accounts → Manage Certificates, create a Developer
+ID Application identity for the enrolled team if one is missing. The signature
+exposes the certificate holder's name. Review this before public distribution.
+
+Run `scripts/setup-notary.command` in Terminal. With multiple teams, use
+`xcrun notarytool store-credentials Squirky --team-id "$TEAM_ID" --apple-id "$APPLE_ID"`
+directly for the intended team. Enter an app-specific password only at Apple's
+secure prompt. Keep the Keychain and private signing keys outside the repository.
+
+For example, set TEAM_ID locally and update the release numbers each time.
+
+```sh
+python3 scripts/release-team.py ../Squirky-Releases --rehearse-dmg \
+  --version 0.1.1 --build 5 --previous-build 4
+python3 scripts/release-team.py ../Squirky-Releases --submit --dmg \
+  --version 0.1.1 --build 5 --previous-build 4 --team "$TEAM_ID" --profile Squirky
+```
+
+Rehearsal discards its ad hoc image. Submission signs the app with Hardened
+Runtime and a secure timestamp, notarizes and staples the app, then signs,
+notarizes and staples the disk image. It checks Gatekeeper and the mounted
+payload before exporting the DMG and SHA-256 file. The image carries licenses
+and corresponding source. Neither command installs or publishes anything.
+Test a browser download on a separate Mac before replacing the preview links.

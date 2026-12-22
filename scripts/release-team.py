@@ -211,6 +211,90 @@ def package(args, work, src, release, commit):
     print("Validated local candidate", dest)
 
 
+def public_dmg(args, work, src, label, commit):
+    # Never reuse a personal installation or sign a candidate from a rehearsal.
+    signer = identity("Application", args.team) if args.submit else "-"
+    if args.submit:
+        read("xcrun", "notarytool", "history", "--keychain-profile", args.profile, "--output-format", "json")
+    run("/bin/bash", "scripts/verify-team.sh", cwd=src)
+    stage = work / "image"
+    stage.mkdir()
+    app = stage / "Squirky.app"
+    derived = work / "derived"
+    run("xcodebuild", "-quiet", "-project", "Squirky.xcodeproj", "-scheme", "Squirky",
+        "-configuration", "Release", "-destination", "generic/platform=macOS",
+        "-derivedDataPath", derived, "ARCHS=arm64 x86_64", "ONLY_ACTIVE_ARCH=NO",
+        "CODE_SIGNING_ALLOWED=NO", "CURRENT_PROJECT_VERSION=" + str(args.build),
+        "MARKETING_VERSION=" + args.version, "build", cwd=src)
+    run("/usr/bin/ditto", derived / "Build/Products/Release/Squirky.app", app)
+    binary = app / "Contents/MacOS/Squirky"
+    info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+    require(info.get("CFBundleIdentifier") == "org.squirky.app" and
+            info.get("CFBundleShortVersionString") == args.version and
+            info.get("CFBundleVersion") == str(args.build), "Unexpected app identity or version")
+    require(set(read("/usr/bin/lipo", "-archs", binary).split()) == {"arm64", "x86_64"},
+            "Expected a universal app")
+    run("xcrun", "strip", "-S", "-x", binary)
+    data = binary.read_bytes()
+    require(all(marker not in data for marker in (os.fsencode(Path.home()), os.fsencode(work))),
+            "Local build paths found in executable")
+    require(plistlib.loads((src / "Squirky/Squirky.entitlements").read_bytes()) == {},
+            "Review new entitlements before distribution")
+    flags = ["--timestamp"] if args.submit else []
+    run("/usr/bin/codesign", "--force", "--options", "runtime", *flags, "--sign", signer, app)
+    run("/usr/bin/codesign", "--verify", "--strict", "--deep", app)
+    if args.submit:
+        check_signature(app, args.team)
+        notarize(app, work, args.profile)
+        validate_ticket(app, args.team)
+    (stage / "Applications").symlink_to("/Applications")
+    (stage / "Licenses").mkdir()
+    for name in LICENSES:
+        shutil.copy2(src / name, stage / "Licenses")
+    manifest = json.loads((src / "SOURCE-MANIFEST.json").read_text())
+    require(manifest["commit"] == commit and all(digest(src / name) == value
+            for name, value in manifest["files_sha256"].items()), "Source snapshot changed")
+    source_zip = stage / "Squirky-Corresponding-Source.zip"
+    run("git", "archive", "--format=zip", "--prefix=Squirky/", "--output", source_zip, commit, "--", *SOURCES)
+    (stage / "Install.txt").write_text(
+        "Drag Squirky to Applications, then open it from Applications.\n"
+        "Enable Accessibility for window management and Screen Recording for captures.\n"
+        "This download does not install an audio driver.\nSource revision " + commit + "\n")
+    dmg = work / (label + ".dmg")
+    run("hdiutil", "create", "-volname", "Squirky", "-srcfolder", stage, "-format", "UDZO", dmg)
+    if args.submit:
+        run("/usr/bin/codesign", "--timestamp", "--sign", signer, dmg)
+        notarize(dmg, work, args.profile)
+        run("xcrun", "stapler", "validate", dmg)
+        run("/usr/bin/codesign", "--verify", "--strict", dmg)
+        run("/usr/sbin/spctl", "--assess", "--type", "open", "--context", "context:primary-signature", dmg)
+    mount = work / "mounted"
+    mount.mkdir()
+    run("hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, dmg)
+    try:
+        shipped = mount / app.name
+        require(os.readlink(mount / "Applications") == "/Applications" and
+                hashes(shipped) == hashes(app) and digest(mount / source_zip.name) == digest(source_zip),
+                "Disk image payload mismatch")
+        run("/usr/bin/codesign", "--verify", "--deep", "--strict", shipped)
+        if args.submit:
+            validate_ticket(shipped, args.team)
+    finally:
+        run("hdiutil", "detach", mount)
+    if not args.submit:
+        print("Universal DMG rehearsal passed. Temporary ad hoc image discarded. No submission.")
+        return
+    args.output.mkdir(parents=True, exist_ok=True)
+    dest = args.output / dmg.name
+    with dmg.open("rb") as original, dest.open("xb") as output:
+        shutil.copyfileobj(original, output)
+    expected = digest(dmg)
+    require(digest(dest) == expected, "Copy failed hash verification")
+    with dest.with_suffix(".dmg.sha256").open("x") as out:
+        out.write(f"{expected}  {dmg.name}\n")
+    print("Verified local notarized DMG", dest)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -220,16 +304,23 @@ def main():
     parser.add_argument("--team", help="Apple Developer team ID")
     parser.add_argument("--profile", help="notarytool Keychain profile name")
     parser.add_argument("--with-audio", action="store_true")
+    parser.add_argument("--dmg", action="store_true", help="Universal public app-only disk image")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="Verify source and release inputs offline")
     mode.add_argument("--submit", action="store_true", help="Build, sign and submit products to Apple")
+    mode.add_argument("--rehearse-dmg", action="store_true", help="Exercise temporary universal DMG without Apple credentials")
     args = parser.parse_args()
+    args.dmg = args.dmg or args.rehearse_dmg
+    require(not (args.dmg and args.with_audio), "Public DMGs exclude the optional driver.")
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", args.version), "Use a numeric X.Y.Z version.")
     require(999999999 >= args.build > args.previous_build >= 0, "Build must increase from the last release and fit in 9 digits.")
     if args.submit:
         require(re.fullmatch("[A-Z0-9]{10}", args.team or "") and args.profile, "Supply --team and --profile.")
     label = f"Squirky-{args.version}-{args.build}" + ("-audio" if args.with_audio else "")
-    require(not any(os.path.lexists(args.output / (label + ext)) for ext in (".zip", ".zip.sha256")),
+    if args.dmg:
+        label += "-mac"
+    extensions = (".dmg", ".dmg.sha256") if args.dmg else (".zip", ".zip.sha256")
+    require(not any(os.path.lexists(args.output / (label + ext)) for ext in extensions),
             "Refusing to overwrite an existing release.")
     with tempfile.TemporaryDirectory(prefix="squirky-release-") as directory:
         work = Path(directory)
@@ -238,7 +329,10 @@ def main():
         if args.dry_run:
             print(f"Offline source preflight passed for {commit} {label}. No build, signature, or upload performed.")
             return
-        package(args, work, src, work / label, commit)
+        if args.dmg:
+            public_dmg(args, work, src, label, commit)
+        else:
+            package(args, work, src, work / label, commit)
 
 
 if __name__ == "__main__":
