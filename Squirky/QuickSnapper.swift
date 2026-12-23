@@ -209,8 +209,7 @@ struct QuickSnapperView: View {
         .padding()
         .padding(.vertical, 10)
         .background(
-            BlurredWindowBackground(material: .hudWindow,
-                                    blendingMode: .behindWindow)
+            Color(nsColor: .windowBackgroundColor)
         )
         .clipShape(RoundedRectangle(cornerRadius: 26))
         .onDisappear {
@@ -331,6 +330,7 @@ class QuickSnapper: ObservableObject {
             if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
                 if app.activationPolicy == .regular {
                     let pid = app.processIdentifier
+                    guard WindowAccess.allows(app.bundleIdentifier) else { return }
                     let appElement = AXUIElementCreateApplication(pid)
                     
                     var focusedWindowRef: CFTypeRef?
@@ -427,6 +427,7 @@ class QuickSnapper: ObservableObject {
             if appSettings.isExcluded(runningApplication: app) { continue }
 
             let pid = app.processIdentifier as pid_t
+            guard WindowAccess.allows(app.bundleIdentifier) else { continue }
             let element = AXUIElementCreateApplication(pid)
             
             var windowListRef: CFTypeRef?

@@ -167,7 +167,7 @@ final class DeskScreenshots: NSObject, ObservableObject {
             captureHotkey.unregister()
             captureTrigger.cancel()
         }
-        if active && hideOnPaste { pasteMonitor.start() }
+        if active && hideOnPaste && WindowAccess.globalKeys { pasteMonitor.start() }
         else { pasteMonitor.stop() }
     }
 
@@ -316,11 +316,9 @@ final class DeskScreenshots: NSObject, ObservableObject {
 
     private func beginCapture(displayID: CGDirectDisplayID?, regionOutput: RegionOutput = .screenshot) {
         guard !capturing else { return }
-        guard CGPreflightScreenCaptureAccess() else {
-            _ = CGRequestScreenCaptureAccess()
+        guard CapturePermission.ensure() else {
             message = "Allow Squirky in System Settings → Privacy & Security → Screen & System Audio Recording, then try again. macOS may request a relaunch."
             writeDiagnostic(stage: "permission-required")
-            showWindow()
             return
         }
         if regionOutput == .text, let app = NSWorkspace.shared.frontmostApplication,
@@ -647,8 +645,10 @@ private struct DeskScreenshotHub: View {
             HStack(spacing: 20) {
                 Toggle("Capture shortcut ⌘⇧X", isOn: Binding(get: { model.shortcutEnabled }, set: model.setShortcutEnabled))
                     .help("Press once to capture a region or twice for this chooser. Works with mapped mouse and camera buttons.")
-                Toggle("Hide editors after paste", isOn: Binding(get: { model.hideOnPaste }, set: model.setHideOnPaste))
-                    .help("Observe Command–V in other apps when the clipboard holds a Squirky screenshot.")
+                if WindowAccess.globalKeys {
+                    Toggle("Hide editors after paste", isOn: Binding(get: { model.hideOnPaste }, set: model.setHideOnPaste))
+                        .help("Observe Command–V in other apps when the clipboard holds a Squirky screenshot.")
+                }
             }
             Text(recorder.status).font(.callout).foregroundColor(recorder.isRecording ? .red : .secondary)
             if let url = recorder.lastRecordingURL {

@@ -155,14 +155,16 @@ def build_audio(args, work, src, release, signer, installer):
     run("/usr/bin/ditto", work / "audio/SquirkyAudio.driver", driver)
     info = plistlib.loads((driver / "Contents/Info.plist").read_bytes())
     require(info.get("CFBundleIdentifier") == "org.squirky.AudioDriver", "Unexpected HAL bundle")
-    run("/usr/bin/codesign", "--force", "--options", "runtime", "--timestamp", "--sign", signer, driver)
-    check_signature(driver, args.team)
+    if args.submit:
+        run("/usr/bin/codesign", "--force", "--options", "runtime", "--timestamp", "--sign", signer, driver)
+        check_signature(driver, args.team)
+    run("/usr/bin/codesign", "--verify", "--strict", driver)
     pkg = release / "Optional audio driver/SquirkyAudio.pkg"
-    pkg.parent.mkdir()
+    pkg.parent.mkdir(parents=True)
     run("/usr/bin/pkgbuild", "--root", root, "--ownership", "recommended", "--scripts",
         src / "scripts/installer-audio", "--identifier", "org.squirky.AudioDriver",
-        "--version", str(args.build), "--install-location", "/", "--sign", installer,
-        "--timestamp", pkg)
+        "--version", str(args.build), "--install-location", "/",
+        *(["--sign", installer, "--timestamp"] if args.submit else []), pkg)
     return pkg
 
 
@@ -213,6 +215,7 @@ def package(args, work, src, release, commit):
 
 def public_dmg(args, work, src, label, commit):
     # Never reuse a personal installation or sign a candidate from a rehearsal.
+    installer = identity("Installer", args.team) if args.submit and args.with_audio else None
     signer = identity("Application", args.team) if args.submit else "-"
     if args.submit:
         read("xcrun", "notarytool", "history", "--keychain-profile", args.profile, "--output-format", "json")
@@ -240,6 +243,15 @@ def public_dmg(args, work, src, label, commit):
             "Local build paths found in executable")
     require(plistlib.loads((src / "Squirky/Squirky.entitlements").read_bytes()) == {},
             "Review new entitlements before distribution")
+    embedded = Path("Contents/Resources/SquirkyAudio.pkg")
+    if args.with_audio:
+        pkg = build_audio(args, work, src, work / "companion", signer, installer)
+        if args.submit:
+            notarize(pkg, work, args.profile)
+            validate_ticket(pkg, args.team)
+        shutil.copyfile(pkg, app / embedded)
+        info["SquirkyAudioPackageSHA256"] = digest(pkg)
+        (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
     flags = ["--timestamp"] if args.submit else []
     run("/usr/bin/codesign", "--force", "--options", "runtime", *flags, "--sign", signer, app)
     run("/usr/bin/codesign", "--verify", "--strict", "--deep", app)
@@ -258,8 +270,11 @@ def public_dmg(args, work, src, label, commit):
     run("git", "archive", "--format=zip", "--prefix=Squirky/", "--output", source_zip, commit, "--", *SOURCES)
     (stage / "Install.txt").write_text(
         "Drag Squirky to Applications, then open it from Applications.\n"
-        "Enable Accessibility for window management and Screen Recording for captures.\n"
-        "This download does not install an audio driver.\nSource revision " + commit + "\n")
+        "Choose apps to control for window management on macOS 27.3+. Screen Recording is separate for captures.\n"
+        + ("For HDMI speaker volume on Apple silicon, open Audio and display controls > Install Squirky Audio. "
+           "Installation needs administrator approval and briefly restarts audio. Brightness needs no driver.\n"
+           if args.with_audio else "This download does not include an audio driver.\n")
+        + "Source revision " + commit + "\n")
     dmg = work / (label + ".dmg")
     run("hdiutil", "create", "-volname", "Squirky", "-srcfolder", stage, "-format", "UDZO", dmg)
     if args.submit:
@@ -277,6 +292,10 @@ def public_dmg(args, work, src, label, commit):
                 hashes(shipped) == hashes(app) and digest(mount / source_zip.name) == digest(source_zip),
                 "Disk image payload mismatch")
         run("/usr/bin/codesign", "--verify", "--deep", "--strict", shipped)
+        if args.with_audio:
+            require(digest(shipped / embedded) == info["SquirkyAudioPackageSHA256"], "Modified audio installer")
+            if args.submit:
+                validate_ticket(shipped / embedded, args.team)
         if args.submit:
             validate_ticket(shipped, args.team)
     finally:
@@ -304,19 +323,22 @@ def main():
     parser.add_argument("--team", help="Apple Developer team ID")
     parser.add_argument("--profile", help="notarytool Keychain profile name")
     parser.add_argument("--with-audio", action="store_true")
-    parser.add_argument("--dmg", action="store_true", help="Universal public app-only disk image")
+    parser.add_argument("--dmg", action="store_true", help="Universal disk image with optional Apple silicon audio installer")
+    parser.add_argument("--app-only", action="store_true", help="Explicitly omit the audio installer from a DMG")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--dry-run", action="store_true", help="Verify source and release inputs offline")
     mode.add_argument("--submit", action="store_true", help="Build, sign and submit products to Apple")
     mode.add_argument("--rehearse-dmg", action="store_true", help="Exercise temporary universal DMG without Apple credentials")
     args = parser.parse_args()
     args.dmg = args.dmg or args.rehearse_dmg
-    require(not (args.dmg and args.with_audio), "Public DMGs exclude the optional driver.")
+    require(not args.app_only or (args.dmg and not args.with_audio), "--app-only requires a DMG without --with-audio")
+    if args.dmg:
+        args.with_audio = not args.app_only
     require(re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", args.version), "Use a numeric X.Y.Z version.")
     require(999999999 >= args.build > args.previous_build >= 0, "Build must increase from the last release and fit in 9 digits.")
     if args.submit:
         require(re.fullmatch("[A-Z0-9]{10}", args.team or "") and args.profile, "Supply --team and --profile.")
-    label = f"Squirky-{args.version}-{args.build}" + ("-audio" if args.with_audio else "")
+    label = f"Squirky-{args.version}-{args.build}" + ("-audio" if args.with_audio and not args.dmg else "")
     if args.dmg:
         label += "-mac"
     extensions = (".dmg", ".dmg.sha256") if args.dmg else (".zip", ".zip.sha256")

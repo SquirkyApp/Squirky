@@ -249,17 +249,7 @@ struct LayoutSwitcher: View {
 private struct LayoutSwitcherBackgroundModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
-        if hasLiquidGlass {
-            LiquidGlassView(variant: .v11, cornerRadius: 16) {
-                content
-            }
-        } else {
-            content.background(
-                BlurredWindowBackground(material: .hudWindow, blendingMode: .behindWindow)
-                    .cornerRadius(16)
-                    .padding(.horizontal, 10)
-            )
-        }
+        content.background(Color(nsColor: .windowBackgroundColor).cornerRadius(16))
     }
 }
 

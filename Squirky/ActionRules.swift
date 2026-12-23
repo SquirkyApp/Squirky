@@ -9,11 +9,12 @@ enum DeskActionRoute {
         "pointer", "measure", "color", "projects", "workspaces", "ai-codex", "ai-claude", "ai-antigravity"
     ]
     static let aliases = ["settings": "preferences", "screenshots": "library", "screen-text": "text",
-                          "palette": "palette", "next-ai": "next-ai", "open-xcode": "open-xcode",
+                          "ai-agents": "ai-agents", "palette": "palette", "next-ai": "next-ai", "open-xcode": "open-xcode",
                           "audio": "audio", "layouts": "layouts", "tabs": "tabs"]
 
     static func resolve(_ raw: String, presets: [String]) -> String? {
-        let link = raw.lowercased()
+        let original = raw.lowercased()
+        let link = original.hasPrefix("deskzones://") ? "squirky://" + original.dropFirst("deskzones://".count) : original
         guard link.hasPrefix("squirky://") else { return nil }
         let path = String(link.dropFirst("squirky://".count))
         if let old = aliases[path] { return old }

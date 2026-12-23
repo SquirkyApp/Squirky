@@ -1605,6 +1605,7 @@ func resizeAndMoveWindow(element: AXUIElement, newPosition: CGPoint, newSize: CG
 private func freshElementForSameWindow(_ original: AXUIElement, id: UInt32) -> AXUIElement? {
     var pid: pid_t = 0
     guard AXUIElementGetPid(original, &pid) == .success, pid > 0 else { return nil }
+    guard WindowAccess.allows(pid: pid) else { return nil }
     let owner = AXUIElementCreateApplication(pid)
     AXUIElementSetMessagingTimeout(owner, 0.15)
     var value: CFTypeRef?
@@ -1701,6 +1702,7 @@ func retrieveFreshWindowElement(for windowId: UInt32) -> AXUIElement? {
     
     for app in runningApps {
         let pid = app.processIdentifier as pid_t
+        guard WindowAccess.allows(app.bundleIdentifier) else { continue }
         let appElement = AXUIElementCreateApplication(pid)
         
         var windowListRef: CFTypeRef?
@@ -1727,6 +1729,7 @@ func getFocusedWindowAXUIElement() -> AXUIElement? {
     guard let frontmostApp = NSWorkspace.shared.frontmostApplication else { return nil }
     
     let pid = frontmostApp.processIdentifier
+    guard WindowAccess.allows(frontmostApp.bundleIdentifier) else { return nil }
     let focusedApp = AXUIElementCreateApplication(pid)
     
     var focusedWindow: AnyObject?

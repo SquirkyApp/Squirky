@@ -183,7 +183,7 @@ private final class DeskTabButton: NSButton {
         var cancelled = false
         // Nonactivating panels do not own keyboard focus; Escape can arrive at
         // the foreground app instead. The monitor only cancels our gesture.
-        let escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
+        let escapeMonitor = WindowAccess.escapeMonitor { event in
             if event.keyCode == 53 { cancelled = true }
         }
         highlight(true)
@@ -352,7 +352,7 @@ final class StackZonePicker {
             complete(point)
             return inside || event.type == .keyDown ? nil : event
         }) { monitors.append(local) }
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: mask, handler: { [weak self] event in
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: WindowAccess.globalKeys ? mask : mask.subtracting(.keyDown), handler: { [weak self] event in
             if event.type != .keyDown || event.keyCode == 53 { self?.cancel() }
         }) { monitors.append(global) }
         let tick = Timer(timeInterval: 1.0 / 30, repeats: true) { [weak self] _ in
@@ -500,7 +500,7 @@ private final class DeskStackDragHandle: NSView {
         var destination: CGPoint?
         var dragged = false
         let cancellation = DeskTabOperation()
-        let escapeMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
+        let escapeMonitor = WindowAccess.escapeMonitor { event in
             if event.keyCode == 53 { cancellation.cancel() }
         }
         NSCursor.closedHand.push()
@@ -973,7 +973,7 @@ final class DeskZoneTabs: ObservableObject {
         guard !paused, timer != nil, displaysReady() else { return }
         guard !isHandlingStackMove, !isSelectingWindow, !reservationBusy, trackingButtonCount == 0 else { return }
         guard enabled else { hide(); status = "Zone tabs are off."; reconcileReservations(for: [], completion: {}); return }
-        guard AXIsProcessTrusted() else { hide(); status = "Enable Squirky in System Settings → Privacy & Security → Accessibility."; return }
+        guard AXIsProcessTrusted() else { hide(); status = "Choose apps to control in Squirky Settings → Privacy."; return }
         guard !busy else { return }
         guard !suspended else {
             hide()
@@ -1104,6 +1104,16 @@ final class DeskZoneTabs: ObservableObject {
         }
     }
 
+    var activeGroupCount: Int { groups.count }
+    var rememberedApps: Set<String> { history.rememberedApps }
+
+    // Do not reattach explicitly detached windows when permissions change.
+    func windowAccessChanged() {
+        guard enabled, timer != nil else { return }
+        recoverySchedule.reset()
+        refresh()
+    }
+
     func findExistingStacks() {
         recoveryIgnoredWindowIDs.removeAll()
         reservationAttempts = DeskReservationAttempts()
@@ -1156,6 +1166,7 @@ final class DeskZoneTabs: ObservableObject {
             for (pid, ids) in candidates {
                 guard ProcessInfo.processInfo.systemUptime < deadline,
                       let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular else { continue }
+                guard WindowAccess.allows(app.bundleIdentifier) else { continue }
                 let root = AXUIElementCreateApplication(pid)
                 AXUIElementSetMessagingTimeout(root, 0.1)
                 var value: CFTypeRef?
@@ -1934,6 +1945,7 @@ final class DeskZoneTabs: ObservableObject {
 
     private static func boundedFocusedWindow() -> AXUIElement? {
         guard let app = NSWorkspace.shared.frontmostApplication else { return nil }
+        guard WindowAccess.allows(app.bundleIdentifier) else { return nil }
         let root = AXUIElementCreateApplication(app.processIdentifier)
         AXUIElementSetMessagingTimeout(root, 0.05)
         var value: CFTypeRef?
@@ -1967,7 +1979,7 @@ final class DeskZoneTabs: ObservableObject {
             AXUIElementSetMessagingTimeout(member.element, 0.3)
             var pid: pid_t = 0
             guard AXUIElementGetPid(member.element, &pid) == .success,
-                  let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated else {
+                  let app = NSRunningApplication(processIdentifier: pid), !app.isTerminated, WindowAccess.allows(app.bundleIdentifier) else {
                 DispatchQueue.main.async {
                     guard request.active else { return }
                     self.selectionRequest = nil
@@ -1988,7 +2000,7 @@ final class DeskZoneTabs: ObservableObject {
                     _ = app.activate(from: .current, options: [])
                 } else { _ = app.activate(options: [.activateIgnoringOtherApps]) }
                 self.queue.async {
-                    guard request.active else { return }
+                    guard request.active, WindowAccess.allows(pid: pid) else { return }
                     let root = AXUIElementCreateApplication(pid)
                     AXUIElementSetMessagingTimeout(root, 0.3)
                     AXUIElementSetMessagingTimeout(member.element, 0.3)

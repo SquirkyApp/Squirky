@@ -1,6 +1,6 @@
 # Squirky team installation
 
-Start with the Apple Silicon app alone. The audio installer is optional and
+Start with the app. The optional audio installer requires Apple silicon and
 belongs only on Macs that need software volume for an external speaker. Ask
 the release owner for the expected version, build number, Developer ID Team
 ID and SHA-256 digest through a trusted channel. A checksum bundled with a
@@ -19,7 +19,7 @@ approved release only. The release owner’s process is at the end of this guide
 - The project declares macOS 12 as its deployment minimum. That declaration is
   not a compatibility test of every feature on every macOS version.
 - Window snapping and native screenshots require the corresponding macOS
-  Accessibility and Screen Recording permissions for Squirky.
+  window access and Screen Recording permissions for Squirky.
 - Monitor support depends on the connection, dock and capabilities. Native Mac
   speaker controls use macOS volume; external outputs without writable volume
   can use the optional software audio driver for an explicitly chosen physical
@@ -48,11 +48,25 @@ After the release owner approves the build for your pilot Mac:
 2. Quit another copy of Squirky and copy `Squirky.app` into Applications.
    Launch that installed copy. The app runs in the menu bar, without
    requiring a permanent Dock icon.
-3. Follow the onboarding prompts. In System Settings → Privacy & Security,
-   enable Accessibility for Squirky when using snapping/keyboard controls,
-   and Screen Recording when using captures. Relaunch if macOS requires it.
-   Review these permissions on each teammate's own Mac; they are not exported
-   from the developer's machine.
+3. On macOS 27.3 or later, open **Permission setup…** in Squirky.
+   Use **Select saved apps** to check open apps from saved groups, or select
+   individual apps. Review the list and click **Request access**. Use **Choose Apps**
+   if prompted. Squirky checks grants again and looks for matching stacks.
+   Access allows reading and interacting with controls in each approved app.
+   Selected apps is the default. Leave sensitive apps out. The optional
+   **System-wide** request covers future apps too. It allows full control of the
+   Mac including app data and keyboard input. Selecting that tab never grants
+   permission. Approval and revocation happen in macOS Privacy & Security.
+   Older systems require broad Accessibility for
+   window management. You can leave window management off on any version.
+   To capture across displays, choose **Permission setup… → Request screen access**.
+   Approve the macOS prompt. If previously declined, use **Screen Recording settings…**,
+   enable Squirky, and reopen the app if prompted. Retry the capture yourself.
+   The setup panel never initiates a capture or requests permission on launch.
+   With keyboard controls on, hold Control + Option + Command and use Left/Right
+   for volume, M for mute or Down/Up for external brightness. Normal media keys
+   stay with macOS in shortcut mode. Global keystroke monitoring, dismissal on
+   paste and some gestures may be unavailable. Dock badges need Dock access.
 4. Open Squirky' menu → **Audio and display controls…**. **Follow macOS speaker selection** keeps keyboard volume and the app aligned with macOS Sound. Physical external outputs without writable volume appear as **Squirky Audio** after bridging; native outputs retain native controls. System alert selection stays separate. Automatic brightness follows the screen under the pointer, including the laptop; select a fixed display if desired. Choose the desired
    speakers and external display using the controls available in this build.
    Start at a low level and use **Test sound**. Verify actual playback, mute,
@@ -67,8 +81,11 @@ slider readback alone is not proof that physical speakers or brightness work.
 
 ## Optional audio driver
 
-Install `Optional audio driver/SquirkyAudio.pkg` only if you need Squirky'
-software volume control for an external output. It requires administrator
+For an HDMI or other fixed-volume speaker, open **Audio and display controls…**
+and select **Install Squirky Audio… → Open Installer**. Full DMGs carry this
+installer inside Squirky.app. The team ZIP instead supplies
+`Optional audio driver/SquirkyAudio.pkg` separately when built with audio.
+Brightness never requires this package. The driver requires administrator
 approval, installs `SquirkyAudio.driver` in
 `/Library/Audio/Plug-Ins/HAL`, and briefly restarts system audio. **Do not install
 or update it during a call or recording.** It keeps one previous Squirky driver
@@ -179,8 +196,13 @@ notarize or establish binary provenance. Keep preview files local.
 
 ## Universal download for direct distribution
 
-Use a clean main checkout on the signing Mac. Keep the personal compatibility
-build and the separately installed audio driver out of the public disk image.
+Use a clean main checkout on the signing Mac. Never ship a personal build.
+The standard DMG includes the optional Apple silicon HAL installer inside
+the universal app. Sign the driver with Developer ID Application and the
+package with Developer ID Installer for the same team. The release tool verifies
+the notarized package before embedding and checks it again on the mounted DMG.
+Only the explicit flag `--app-only` omits the audio installer.
+An unsigned rehearsal package is only used inside a disposable test image.
 In Xcode → Settings → Apple Accounts → Manage Certificates, create a Developer
 ID Application identity for the enrolled team if one is missing. The signature
 exposes the certificate holder's name. Review this before public distribution.
@@ -205,3 +227,39 @@ notarizes and staples the disk image. It checks Gatekeeper and the mounted
 payload before exporting the DMG and SHA-256 file. The image carries licenses
 and corresponding source. Neither command installs or publishes anything.
 Test a browser download on a separate Mac before replacing the preview links.
+
+### Update checks
+
+Starting in 0.1.2, Squirky checks https://squirkyapp.github.io/ once a day by
+default and retries hourly after a failed check while running. GitHub receives
+a normal web request. No layouts, screenshots or device identifiers are added.
+Settings → Updates lets you disable automatic checks or check now. A menu item
+appears when a new build is available. Installation remains manual.
+
+Publish the verified signed DMG and checksum first, then update the primary
+download link in both copies of index.html. Use Squirky-X.Y.Z-BUILD-mac.dmg
+with increasing build numbers. Run scripts/check-updates.sh against the
+published page before announcing a release. Older builds need a manual update.
+
+### Isolated check for permission recovery
+
+Use a test Mac or a disposable macOS VM with no existing Squirky installation.
+Keep the daily-use installation intact. Use two nonsensitive sample windows
+that support resizing, such as TextEdit and Preview with blank documents.
+
+1. Start with window access off. Confirm the menu opens. Decline the optional
+   system-wide request and confirm no apps gained access.
+2. Open both sample windows before approving either. Authorize just TextEdit.
+   Confirm that only TextEdit snaps, then close the setup window.
+3. In System Settings, grant Preview access as well. Return directly to Preview.
+   Snap the existing window into the same zone. Check for two tabs, switch
+   between them, and confirm the active title bar is unobstructed.
+4. Reopen setup several times. Verify the strip stays stable. Revoke Preview
+   in System Settings, return to the desktop, then grant it again. Verify
+   that movement tracking stops and resumes without restarting the app.
+5. Sleep and wake, then confirm both windows still respond. Record OS version,
+   app build, grant scope and outcomes. Keep window titles out of reports.
+
+Screen capture has independent permission. The system-wide control option is
+unnecessary for this test. A simulated permission test does not certify live
+macOS consent or window behavior.

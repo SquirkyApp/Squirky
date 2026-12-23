@@ -3,13 +3,13 @@ import AppKit
 /// The Stream Deck URL can briefly focus Squirky. Keep the last coding app across that handoff.
 struct DeskAIToolCycle {
     static let xcodeBundle = "com.apple.dt.Xcode"
+    static let additionalApp = UserDefaults.standard.string(forKey: "Squirky.AI.AdditionalBundleID")
     static let order = [
         "com.openai.codex",
         "com.anthropic.claudefordesktop",
         "com.google.antigravity",
         "com.google.antigravity-ide",
-        xcodeBundle,
-    ]
+    ] + [additionalApp, xcodeBundle].compactMap { $0 }
 
     private(set) var lastActive: String?
     private(set) var awaiting: String?
@@ -140,6 +140,10 @@ final class DeskAIToolSwitcher: NSObject {
     }
 
     static func open(_ target: Target) { open(target.identifiers, title: target.title) }
+    static func openAdditionalApp() {
+        guard let id = DeskAIToolCycle.additionalApp else { return }
+        open([id], title: "AI Agents")
+    }
     static func openXcode() { open([DeskAIToolCycle.xcodeBundle], title: "Xcode") }
 
     private static func open(_ identifiers: [String], title: String) {

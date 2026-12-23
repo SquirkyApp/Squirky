@@ -4,14 +4,17 @@ let presets = DeskWorkspacePreset.allCases.map(\.rawValue)
 func route(_ raw: String) -> String? { DeskActionRoute.resolve(raw, presets: presets) }
 for preset in presets {
     let id = "workspace-" + preset
+    precondition(route("deskzones://workspace/" + preset) == id)
     precondition(route("squirky://workspace/" + preset) == id)
     precondition(route("squirky://action/" + id) == id)
 }
 for (alias, id) in DeskActionRoute.aliases {
+    precondition(route("deskzones://" + alias) == id)
     precondition(route("squirky://" + alias) == id)
 }
 for denied in ["display", "record", "stop-recording", "workspace-", "workspace-ai-dev?apply=1",
                "projects/launch", "library#open", "%72egion", "../region", "region/", "paste", "clipboard"] {
+    precondition(route("deskzones://action/" + denied) == nil)
     precondition(route("squirky://action/" + denied) == nil)
 }
 precondition(route("https://action/next-ai") == nil)

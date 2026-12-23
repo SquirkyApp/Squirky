@@ -207,7 +207,7 @@ private struct DeskRepairView: View {
                 .font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             Toggle("Find existing tab groups", isOn: $groups)
                 .disabled(!tabs.enabled || !AXIsProcessTrusted())
-            Text("Rechecks windows in matching zones. This may regroup detached windows and resize them to fit the tab strip. Enable Zone Tabs and Accessibility first.")
+            Text("Rechecks windows in matching zones. This may regroup detached windows and resize them to fit the tab strip. Enable Zone Tabs and choose apps in Settings → Privacy first.")
                 .font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Run Selected Repairs") {

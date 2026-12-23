@@ -360,9 +360,7 @@ final class DeskMonitorConnections: NSObject, ObservableObject, NSWindowDelegate
         guard attachedDisplays()?.contains(where: { $0.id == uuid }) == true else { return "This monitor is no longer connected." }
         let controls = DeskMonitorControls.shared
         if profile.controlBrightness || profile.speakerUID != nil {
-            guard AXIsProcessTrusted() else { return "Allow keyboard controls in Accessibility, then click Apply again." }
             controls.keyboardEnabled = true
-            guard controls.keyboardActive else { return controls.keyboardMessage }
         }
         if let uid = profile.speakerUID {
             let audio = controls.audio
@@ -530,8 +528,8 @@ private struct DeskMonitorConnectionPrompt: View {
                     .font(.caption).foregroundColor(.secondary)
             }
             Toggle("Remember these choices for this monitor", isOn: $remember)
-            if !AXIsProcessTrusted() {
-                Button("Allow keyboard controls…") { DeskMonitorControls.shared.requestKeyboardPermission() }
+            if WindowAccess.scoped && !WindowAccess.globalKeys {
+                Text("macOS keeps the media keys. See Audio and display controls for alternate shortcuts.").font(.caption)
             }
             if !message.isEmpty { Text(message).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true) }
             Spacer(minLength: 0)

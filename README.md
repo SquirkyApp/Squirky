@@ -8,7 +8,7 @@
 
 **Signed with Developer ID and notarized by Apple.** The [disk image and checksum on GitHub](https://github.com/SquirkyApp/squirkyapp.github.io/tree/main/downloads) correspond to [source revision d8fbea3](https://github.com/SquirkyApp/Squirky/tree/d8fbea3).
 
-Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar. The optional audio driver is separate.
+Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar. The linked 0.1.1 release does not include the optional audio installer. In newer full builds on Apple silicon, choose **Audio and display controls → Install Squirky Audio…** for fixed-volume speakers. Brightness needs no driver.
 
 [Interactive demo](https://squirkyapp.github.io/) · [Build](#build) · [First tasks](#help-build-it) · [Code map](docs/community/ARCHITECTURE.md) · [Brand kit](brand/README.md)
 

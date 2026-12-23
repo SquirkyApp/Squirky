@@ -46,7 +46,7 @@ final class DeskDockBadgeReader {
             reset()
             return DockBadgeSnapshot(values: [:], unavailable: [])
         }
-        guard AXIsProcessTrusted(),
+        guard WindowAccess.allows("com.apple.dock"),
               let dock = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock")
                 .first(where: { !$0.isTerminated }) else {
             reset()

@@ -12,129 +12,6 @@
 
 import SwiftUI
 
-struct AccessibilityPermissionView: View {
-    var onOpenSettings: (() -> Void)?
-    var onCheckAgain: (() -> Void)?
-    var onCancel: (() -> Void)?
-
-    var body: some View {
-        VStack(spacing: 22) {
-            Image(systemName: "accessibility")
-                .font(.system(size: 48))
-                .foregroundStyle(Color.accentColor)
-                .accessibilityHidden(true)
-            Text("Allow window control")
-                .font(.title.bold())
-            Text("\(AppBrand.name) uses Accessibility to move and resize windows in other apps. You can turn this permission off at any time.")
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: 16) {
-                Label("Open Privacy & Security in System Settings.", systemImage: "1.circle")
-                Label("Choose Accessibility and enable \(AppBrand.name).", systemImage: "2.circle")
-                Label("Return here and choose Check Again.", systemImage: "3.circle")
-            }
-            .padding()
-            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-            Text("On macOS Monterey, open System Preferences → Security & Privacy → Privacy.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Open Settings") { onOpenSettings?() }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-            HStack(spacing: 16) {
-                Button("Cancel") { onCancel?() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Check Again") { onCheckAgain?() }
-            }
-        }
-        .padding(28)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-    }
-}
-
-class AccessibilityPanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
-
-    init(contentRect: NSRect) {
-        super.init(contentRect: contentRect,
-                  styleMask: [.fullSizeContentView, .hudWindow, .nonactivatingPanel],
-                  backing: .buffered,
-                  defer: false)
-
-        self.level = .screenSaver
-        self.isMovableByWindowBackground = true
-        self.isOpaque = false
-        self.backgroundColor = .clear
-        self.hasShadow = true
-        self.titleVisibility = .hidden
-        self.titlebarAppearsTransparent = true
-        self.isFloatingPanel = true
-        self.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        self.becomesKeyOnlyIfNeeded = true
-    }
-}
-
-class AccessibilityDialog {
-    private var panel: AccessibilityPanel
-
-    init() {
-        panel = AccessibilityPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 700))
-
-        let view = AccessibilityPermissionView(
-            onOpenSettings: {
-                requestAccessibilityPermissionFromUser()
-                let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-                NSWorkspace.shared.open(url)
-            },
-            onCheckAgain: {
-                let options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false]
-                hasAccessibilityPermission = AXIsProcessTrustedWithOptions(options as CFDictionary)
-
-                if hasAccessibilityPermission {
-                    self.dismiss()
-                    deskZonesReady.enableWindowControls?()
-                }
-            },
-            onCancel: {
-                self.dismiss()
-            }
-        )
-        panel.contentView = makeStableHostingContainer(rootView: view)
-
-        panel.level = .screenSaver
-        panel.isReleasedWhenClosed = false
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        panel.backgroundColor = .clear
-        positionInLeftHalf()
-        panel.orderOut(nil)
-    }
-
-    private func positionInLeftHalf() {
-        guard let screen = NSScreen.main else { return }
-        let screenFrame = screen.visibleFrame
-        let panelFrame = panel.frame
-
-        let leftHalfCenterX = screenFrame.origin.x + (screenFrame.width / 4)
-        let centerY = screenFrame.origin.y + (screenFrame.height - panelFrame.height) / 2
-
-        panel.setFrameOrigin(NSPoint(x: leftHalfCenterX - panelFrame.width / 2, y: centerY))
-    }
-
-    func show() {
-        panel.orderFrontRegardless()
-        positionInLeftHalf()
-        NSApplication.shared.activate(ignoringOtherApps: true)
-    }
-
-    func dismiss() {
-        panel.orderOut(nil)
-    }
-}
-
 struct UpdateFailedView: View {
     var onDismiss: (() -> Void)?
 
@@ -204,21 +81,18 @@ struct UpdateFailedView: View {
         }
         .padding(.horizontal, 25)
         .padding(.vertical, 20)
-        .background(BlurredWindowBackground(material: .hudWindow,
-                                            blendingMode: .behindWindow)
-            .cornerRadius(16).padding(.horizontal, 10))
-        .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .multilineTextAlignment(.center)
     }
 }
 
 class UpdateFailedDialog {
-    private var panel: AccessibilityPanel
+    private let panel: NSPanel
 
     init() {
-        panel = AccessibilityPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 450))
-
+        panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 420, height: 450),
+                        styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        panel.title = "Squirky Updates"
         let view = UpdateFailedView(
             onDismiss: {
                 self.dismiss()
@@ -229,7 +103,8 @@ class UpdateFailedDialog {
         panel.level = .floating
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.backgroundColor = .clear
+        panel.backgroundColor = .windowBackgroundColor
+        panel.isOpaque = true
         positionCenter()
         panel.orderOut(nil)
     }
@@ -254,11 +129,6 @@ class UpdateFailedDialog {
     func dismiss() {
         panel.orderOut(nil)
     }
-}
-
-#Preview("Accessibility Permission") {
-    AccessibilityPermissionView()
-        .frame(width: 420, height: 700)
 }
 
 #Preview("Update Failed") {

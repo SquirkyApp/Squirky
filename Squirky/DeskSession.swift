@@ -42,7 +42,7 @@ final class DeskSession: ObservableObject {
         DeskZoneTabs.shared.setPaused(paused)
         NotificationCenter.default.post(name: Notification.Name("SquirkyPauseChanged"), object: nil)
         if !paused { DeskClipboardTools.shared.start() }
-        if !paused && hasAccessibilityPermission { DeskScreenshots.shared.registerShortcut() }
+        if !paused { DeskScreenshots.shared.registerShortcut() }
         updateIcon()
     }
 
@@ -73,7 +73,7 @@ final class DeskSession: ObservableObject {
                 accessible: AXIsProcessTrusted(), screenRecording: CGPreflightScreenCaptureAccess(),
                 paused: paused, safeMode: safeMode, tabGroups: counts?["groups"] as? Int,
                 reservationFailures: counts?["reservationFailures"] as? Int,
-                managedAudioInstalled: FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/SquirkyAudio.driver"),
+                managedAudioInstalled: DeskAudioDriverSetup.legacy || FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/SquirkyAudio.driver"),
                 managedAudioConnected: !safeMode && DeskMonitorControls.shared.audio.liveManagedTarget != nil)
             try report.data().write(to: url, options: .atomic)
         } catch { NSApp.presentError(error) }

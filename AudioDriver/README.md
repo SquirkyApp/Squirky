@@ -15,8 +15,9 @@ Without the variable, the build uses an ad-hoc signature. Output defaults to
 `/tmp/SquirkyAudio-build/SquirkyAudio.driver`; optional first argument changes
 the output directory. It runs curve tests and compiled HAL property-discovery
 tests without calling Initialize, StartIO, or changing audio output. Build does
-not install, restart CoreAudio, or uninstall any existing software. Release
-notarization/distribution signing is not configured.
+not install, restart CoreAudio, or uninstall any existing software. For distribution, use the [team release process](../docs/project/TEAM-INSTALL.md).
+Full DMGs sign and notarize the Apple silicon installer before embedding
+it in the app. Never distribute a local test package.
 
 Bundle ID: `org.squirky.AudioDriver`
 Device UID: `SquirkyAudioDevice_UID`

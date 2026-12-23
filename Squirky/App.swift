@@ -18,7 +18,7 @@ let appBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "Unk
 
 class SquirkyReady: ObservableObject {
     @Published var isReady: Bool = false
-    var enableWindowControls: (() -> Void)?
+    var refreshAccess: (() -> Void)?
 }
 
 let deskZonesReady = SquirkyReady()
@@ -44,7 +44,7 @@ var layoutHotkeys: [Int: GlobalHotkey] = [:]
 var hasAccessibilityPermission = false
 var statusItem: NSStatusItem!
 var popover: NSPopover!
-var accessibilityDialog: AccessibilityDialog?
+
 var updateFailedDialog: UpdateFailedDialog?
 
 var rightMouseMonitor: Any?
@@ -109,6 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
             DeskSettings.show(.support)
             return
         }
+        checkUpdateState()
         DeskAIToolSwitcher.start()
         DeskMonitorControls.shared.start()
         if ProcessInfo.processInfo.arguments.contains("--screenshots") {
@@ -126,28 +127,105 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
         DeskSession.shared.installShortcut()
         DeskCommandShortcut.shared.start()
         DeskActionBindings.shared.start()
-        deskZonesReady.enableWindowControls = { [weak self] in self?.startWindowControls() }
-        checkAccessibilityPermission()
-        requestAccessibilityPermissions()
+        deskZonesReady.refreshAccess = { [weak self] in self?.reconcileAccess() }
+        let defaults = UserDefaults.standard
+        if ProcessInfo.processInfo.arguments.contains("--permission-setup") ||
+            (!onboardingState.hasCompletedOnboarding && !DeskSession.shared.paused &&
+             !defaults.bool(forKey: "Squirky.DidOfferSetup") && !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--") })) {
+            defaults.set(true, forKey: "Squirky.DidOfferSetup")
+            DispatchQueue.main.async { DeskSettings.show(.privacy) }
+        }
+        DeskScreenshots.shared.registerShortcut()
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(self, selector: #selector(accessSettingsClosed(_:)),
+                              name: NSWorkspace.didDeactivateApplicationNotification, object: nil)
+        workspace.addObserver(self, selector: #selector(accessSettingsClosed(_:)),
+                              name: NSWorkspace.didWakeNotification, object: nil)
+        reconcileAccess()
+        if !hasAccessibilityPermission { deskZonesReady.isReady = true }
+    }
 
-        if !hasAccessibilityPermission {
-            debugLog("Waiting for Accessibility permission before starting window monitors.")
-            deskZonesReady.isReady = true
+    @MainActor private var windowControlsStarted = false
+    @MainActor private var accessChanges = WindowAccessChanges()
+
+    @MainActor @objc private func accessSettingsClosed(_ note: Notification) {
+        if note.name == NSWorkspace.didDeactivateApplicationNotification {
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard app?.bundleIdentifier == "com.apple.systempreferences" else { return }
+        }
+        // A grant may become effective just after returning from Settings.
+        for delay in [0.25, 1.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.reconcileAccess()
+            }
+        }
+    }
+
+    @MainActor private func reconcileAccess() {
+        guard !DeskSession.shared.safeMode else { return }
+        hasAccessibilityPermission = AXIsProcessTrusted()
+        let broad = WindowAccess.globalKeys
+        var allowed = [pid_t: String]()
+        if hasAccessibilityPermission {
+            for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+                guard let id = app.bundleIdentifier, WindowAccess.allows(id) else { continue }
+                allowed[app.processIdentifier] = id
+            }
+        }
+        let changes = accessChanges.update(allowed: allowed, systemWide: broad)
+        if changes.keyboardChanged && windowControlsStarted {
+            DeskMonitorControls.shared.updateKeyboardTap()
+            DeskScreenshots.shared.registerShortcut()
+        }
+        if !windowControlsStarted {
+            if hasAccessibilityPermission { startWindowControls() }
             return
         }
+        // Apps launched after the previous check can already have observers.
+        // Revoke those too, even if the grant came and went between checks.
+        let stale = Set(axObserversByPID.keys.filter { !WindowAccess.allows(pid: $0) })
+        guard changes.needsRecovery || !stale.isEmpty else { return }
+        for pid in changes.removed.union(stale) { stopObserving(pid: pid) }
+        for (pid, id) in changes.added {
+            guard NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == id else { continue }
+            startObserving(pid: pid)
+            // Registration for future creations misses windows already open at grant time.
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                guard WindowAccess.allows(pid: pid),
+                      NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == id else { return }
+                let root = AXUIElementCreateApplication(pid)
+                AXUIElementSetMessagingTimeout(root, 0.15)
+                var value: CFTypeRef?
+                guard AXUIElementCopyAttributeValue(root, kAXWindowsAttribute as CFString, &value) == .success,
+                      let windows = value as? [AXUIElement] else { return }
+                DispatchQueue.main.async {
+                    guard NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == id else { return }
+                    for window in windows {
+                        AXUIElementSetMessagingTimeout(window, 0.1)
+                        self?.startObserving(pid: pid, element: window)
+                    }
+                }
+            }
+        }
+        DeskZoneTabs.shared.windowAccessChanged()
+    }
 
-        startWindowControls()
+    private func stopObserving(pid: pid_t) {
+        if let observer = axObserversByPID.removeValue(forKey: pid) {
+            CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
+        }
+        observedAppPIDs.remove(pid)
+        observedWindowKeys = observedWindowKeys.filter { !$0.hasPrefix("\(pid):") }
     }
 
     @MainActor private func startWindowControls() {
-        guard deskZonesReady.enableWindowControls != nil, AXIsProcessTrusted(), !DeskSession.shared.safeMode else { return }
-        deskZonesReady.enableWindowControls = nil
+        guard !windowControlsStarted, AXIsProcessTrusted(), !DeskSession.shared.safeMode else { return }
+        windowControlsStarted = true
         deskZonesReady.isReady = false
         hasAccessibilityPermission = true
         DeskMonitorControls.shared.updateKeyboardTap()
         monitorActivations()
         DeskZoneTabs.shared.start()
-        DeskScreenshots.shared.registerShortcut()
         
         if #available(macOS 12.0, *) {
             quickSnapper.setup()
@@ -157,6 +235,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
             let apps = NSWorkspace.shared.runningApplications
             
             for app in apps {
+                guard WindowAccess.allows(app.bundleIdentifier) else { continue }
                 let pid = app.processIdentifier
                 let element = AXUIElementCreateApplication(pid)
                 
@@ -189,16 +268,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
                 guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
                 let pid = app.processIdentifier
                 guard NSRunningApplication(processIdentifier: pid) == nil else { return }
-                if let observer = axObserversByPID.removeValue(forKey: pid) {
-                    CFRunLoopRemoveSource(CFRunLoopGetMain(), AXObserverGetRunLoopSource(observer), .defaultMode)
-                }
-                observedAppPIDs.remove(pid)
-                observedWindowKeys = observedWindowKeys.filter { !$0.hasPrefix("\(pid):") }
+                self.stopObserving(pid: pid)
             }
             NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification,
                                                               object: nil, queue: nil) { notification in
                 if let userInfo = notification.userInfo,
                    let launchedApp = userInfo[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                    guard WindowAccess.allows(launchedApp.bundleIdentifier) else { return }
                     debugLog("Newly launched app is being observed: \(launchedApp)")
                     Task { @MainActor in
                         self.startObserving(pid: launchedApp.processIdentifier)
@@ -208,6 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
                     for delay in [0.8, 2.0, 4.0] {
                         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                             guard !launchedApp.isTerminated, !DeskSession.shared.paused else { return }
+                            guard WindowAccess.allows(pid: launchedApp.processIdentifier) else { return }
                             let app = AXUIElementCreateApplication(launchedApp.processIdentifier)
                             AXUIElementSetMessagingTimeout(app, 0.1)
                             var value: CFTypeRef?
@@ -249,12 +326,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
                 deskZonesReady.isReady = true
                 
                 if #available(macOS 12.0, *) {
-                   if !onboardingState.hasCompletedOnboarding && !DeskSession.shared.paused &&
-                       !UserDefaults.standard.bool(forKey: "Squirky.DidOfferSetup") {
-                       UserDefaults.standard.set(true, forKey: "Squirky.DidOfferSetup")
-                       DeskSettings.show(.general)
-                   }
-                    
                     cycleForwardHotkey.register(for: appSettings.cycleWindowsForwardShortcut)
                     cycleBackwardHotkey.register(for: appSettings.cycleWindowsBackwardShortcut)
                     registerLayoutHotkeys()
@@ -263,7 +334,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
         }
         .start()
         
-        checkUpdateState()
     }
     
     
@@ -311,7 +381,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
             updateState.clearUpdateAttempt()
         }
         
-        appUpdater.checkForUpdates()
+        appUpdater.start()
     }
     
     func showUpdateFailedDialog() {
@@ -392,26 +462,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
         }
     }
     
-    func checkAccessibilityPermission() {
-        let options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false]
-        hasAccessibilityPermission = AXIsProcessTrustedWithOptions(options as CFDictionary)
-    }
-    
-    func requestAccessibilityPermissions() {
-        if !hasAccessibilityPermission {
-            showAccessibilityPermissionPopover()
-        } else {
-            debugLog("Accessibility permissions granted.")
-        }
-    }
-    
-    func showAccessibilityPermissionPopover() {
-        if accessibilityDialog == nil {
-            accessibilityDialog = AccessibilityDialog()
-        }
-        accessibilityDialog?.show()
-    }
-
     func monitorActivations() {
         NSWorkspace.shared.notificationCenter.addObserver(
             self,
@@ -435,6 +485,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
               !isSnapResizing
         else { return }
 
+        if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+           WindowAccess.allows(app.bundleIdentifier) {
+            startObserving(pid: app.processIdentifier)
+        }
         spaceLayoutPreferences.switchToCurrent()
     }
 
@@ -449,7 +503,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
     }
     
     func startObserving(pid: pid_t, element: AXUIElement? = nil) {
-        guard let observer = observer(for: pid) else { return }
+        guard WindowAccess.allows(pid: pid), let observer = observer(for: pid) else { return }
 
         if let element {
             registerWindowNotifications(observer: observer, pid: pid, element: element)
@@ -520,7 +574,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
         var modifierKeyTask: DispatchWorkItem?
         var snapKeyUsed = false
         
-        flagsMonitorToken = NSEvent.addGlobalMonitorForEvents(matching: [.keyDown, .flagsChanged]) { event in
+        flagsMonitorToken = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { event in
             if !deskZonesReady.isReady || UserDefaults.standard.bool(forKey: "Squirky.Paused") { return }
             var modifierKey: NSEvent.ModifierFlags = .control
             
@@ -670,23 +724,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, Sen
     }
 }
 
-func showAccessibilityPermissionPopover() {
-    if accessibilityDialog == nil {
-        accessibilityDialog = AccessibilityDialog()
-    }
-    accessibilityDialog?.show()
+@MainActor func showAccessibilityPermissionPopover() {
+    DeskSettings.show(.privacy)
 }
 
-func requestAccessibilityPermissionFromUser() {
-    let options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-    hasAccessibilityPermission = AXIsProcessTrustedWithOptions(options as CFDictionary)
-}
-
-func refreshAccessibilityPermissionIfGranted() {
-    let options: [String: Any] = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: false]
-    hasAccessibilityPermission = AXIsProcessTrustedWithOptions(options as CFDictionary)
-
-    if hasAccessibilityPermission {
-        deskZonesReady.enableWindowControls?()
-    }
+@MainActor func refreshAccessibilityPermissionIfGranted() {
+    deskZonesReady.refreshAccess?()
 }

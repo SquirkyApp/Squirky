@@ -13,7 +13,7 @@ enum AppBrand {
     static let maintainer = "Squirky contributors"
     static let bundleIdentifier = "org.squirky.app"
     static let notificationNamespace = "org.squirky.app"
-    static let updatesMessage = "Squirky is a source preview. Build updates from the project repository."
+    static let updatesMessage = "Open Settings → Updates to check for a signed download."
 
     static func menuBarIcon() -> NSImage {
         let image = NSImage(size: NSSize(width: 20, height: 18), flipped: true) { _ in

@@ -39,7 +39,7 @@ final class DeskWorkspaceWindows {
                   pid != ProcessInfo.processInfo.processIdentifier,
                   (row[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
                   let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular,
-                  !appSettings.isExcluded(runningApplication: app), let bundle = app.bundleIdentifier,
+                  !appSettings.isExcluded(runningApplication: app), let bundle = app.bundleIdentifier, WindowAccess.allows(bundle),
                   let bounds = row[kCGWindowBounds as String] as? NSDictionary,
                   let frame = CGRect(dictionaryRepresentation: bounds), frame.width > 1, frame.height > 1 else { return nil }
             return DeskWorkspaceWindow(id: id, bundleID: bundle, app: app.localizedName ?? bundle,
@@ -52,7 +52,7 @@ final class DeskWorkspaceWindows {
               let pid = (row[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value,
               pid != ProcessInfo.processInfo.processIdentifier,
               (row[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
-              let app = NSRunningApplication(processIdentifier: pid), app.bundleIdentifier == bundleID,
+              let app = NSRunningApplication(processIdentifier: pid), app.bundleIdentifier == bundleID, WindowAccess.allows(bundleID),
               app.activationPolicy == .regular, !appSettings.isExcluded(runningApplication: app) else { return nil }
         return pid
     }
@@ -75,7 +75,7 @@ final class DeskWorkspaceWindows {
 
     func apply(_ placements: [DeskWorkspacePlacement], displays expected: [DeskWorkspaceDisplay]) async -> String {
         guard !operating else { return "A workspace change is already in progress." }
-        guard AXIsProcessTrusted() else { return "Allow Squirky in System Settings → Privacy & Security → Accessibility to move windows." }
+        guard AXIsProcessTrusted() else { return "Choose apps to control in Squirky Settings → Privacy." }
         guard !placements.isEmpty else { return "No matching windows to move." }
         guard sameDisplays(expected) else { return "The display arrangement changed. Refresh the preview and try again." }
         let ids = Set(placements.map(\.window.id))
@@ -127,7 +127,7 @@ final class DeskWorkspaceWindows {
     func undo() async -> String {
         guard !operating else { return "A workspace change is already in progress." }
         guard canUndo else { return "There is no workspace change to undo." }
-        guard AXIsProcessTrusted() else { return "Allow Accessibility access for Squirky to undo window moves." }
+        guard AXIsProcessTrusted() else { return "Restore window access for these apps to undo moves." }
         let expected = undoDisplays
         guard sameDisplays(expected) else { return "Reconnect the original displays and restore their arrangement to undo this workspace." }
         operating = true
@@ -188,6 +188,7 @@ final class DeskWorkspaceWindows {
 private enum WorkspaceAX {
     static func lookup(pid: pid_t, id: UInt32) async -> AXUIElement? {
         await Task.detached(priority: .userInitiated) {
+            guard WindowAccess.allows(pid: pid) else { return nil }
             let root = AXUIElementCreateApplication(pid)
             AXUIElementSetMessagingTimeout(root, 0.15)
             var list: CFTypeRef?

@@ -226,6 +226,12 @@ class GlobalHotkey: Identifiable, Equatable {
                 case "space":
                     keyCode = 49
                     key = "space"
+                case "f14":
+                    keyCode = 107
+                    key = "f14"
+                case "f15":
+                    keyCode = 113
+                    key = "f15"
                 case "left":
                     keyCode = 123
                     key = "left"

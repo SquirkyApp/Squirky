@@ -11,6 +11,7 @@ struct DeskSafeMenu: View {
 }
 
 struct DeskMenu: View {
+    @ObservedObject private var updater = appUpdater
     @ObservedObject private var session = DeskSession.shared
     @ObservedObject private var ready = deskZonesReady
     @ObservedObject private var recorder = DeskScreenRecorder.shared
@@ -36,10 +37,11 @@ struct DeskMenu: View {
                         .font(.callout).foregroundColor(.secondary).lineLimit(1)
                 }
                 Divider()
+                if let release = updater.available {
+                    item("Update available • Squirky \(release.version)", "arrow.down.circle") { DeskSettings.show(.updates) }
+                }
                 if !session.safeMode {
-                    if !hasAccessibilityPermission {
-                        item("Set up Accessibility…", "hand.raised") { showAccessibilityPermissionPopover() }
-                    }
+                    item("Permission setup…", "hand.raised") { DeskSettings.show(.privacy) }
                     if !session.paused && ready.isReady {
                         item("Command Palette…", "magnifyingglass") { DeskTools.run(id: "palette") }
                         item("Actions and Automations…", "bolt.circle") { DeskTools.run(id: "automations") }
@@ -61,7 +63,7 @@ struct DeskMenu: View {
                 }
                 item("Settings…", "gearshape") { DeskSettings.show(session.safeMode ? .support : .general) }
                 item("Quit Squirky", "power") { NSApp.terminate(nil) }
-            }.padding(15)
+            }.padding(15).onAppear { if !session.safeMode { refreshAccessibilityPermissionIfGranted() } }
         }
     }
 }
@@ -97,6 +99,8 @@ enum DeskSettings {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 920, height: 650),
                 styleMask: [.titled, .closable, .resizable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Squirky Settings"
+            w.isOpaque = true
+            w.backgroundColor = .windowBackgroundColor
             w.minSize = NSSize(width: 820, height: 480)
             w.isReleasedWhenClosed = false
             w.center()
@@ -110,6 +114,7 @@ enum DeskSettings {
 
 private struct DeskSettingsView: View {
     @State var page: DeskSettings.Page
+    @ObservedObject private var updater = appUpdater
     @ObservedObject private var session = DeskSession.shared
     var body: some View {
         HStack(spacing: 0) {
@@ -138,14 +143,15 @@ private struct DeskSettingsView: View {
                 }
             }
         }.frame(minWidth: 820, minHeight: 440)
+            .background(Color(nsColor: .windowBackgroundColor).ignoresSafeArea())
     }
     @ViewBuilder private var detail: some View {
         switch page {
         case .general:
             Text("Set up your Mac").font(.headline)
             Text("Choose a layout for each display. Hold your snap key while dragging an app into a zone. Snap another window into the same zone to group them when Zone Tabs is enabled.")
-            if !hasAccessibilityPermission {
-                Button("Set up Accessibility…") { showAccessibilityPermissionPopover() }
+            if !WindowAccess.globalKeys {
+                Button("Choose apps to control…") { showAccessibilityPermissionPopover() }
             }
             Button("Choose display layouts…") { DeskDisplayLayoutsWindow.shared.show() }
             Button("Preview a workspace…") { DeskWorkspaces.shared.show() }
@@ -195,13 +201,8 @@ private struct DeskSettingsView: View {
                 }
             }
         case .privacy:
+            PermissionSetup()
             if !session.safeMode { Button("Clipboard and session history…") { DeskClipboardTools.shared.show() } }
-            Text("Accessibility lets Squirky move windows and handle shortcuts. Screen Recording lets you capture and recognize text locally.")
-            Text(AXIsProcessTrusted() ? "Accessibility allowed" : "Accessibility not granted")
-            Text(CGPreflightScreenCaptureAccess() ? "Screen capture allowed" : "Screen capture not granted")
-            Button("Open Privacy & Security…") {
-                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy") { NSWorkspace.shared.open(url) }
-            }
         case .support:
             if session.safeMode {
                 Text("Safe mode is active. Window, audio and capture automation did not start. Quit and reopen normally to retry.")
@@ -215,7 +216,21 @@ private struct DeskSettingsView: View {
             Button("Restore window settings…") { session.settingsCheckpoint(restore: true) }
         case .updates:
             Text("Squirky \(appVersion) (\(appBuild))")
-            Text("Updates are managed manually. Use a signed package from your team administrator. Keep the last verified version for rollback.")
+            Toggle("Automatically check for updates", isOn: $updater.automatic)
+            Text("Squirky checks the public download on GitHub Pages daily. You choose when to download and install.").foregroundColor(.secondary)
+            if let release = updater.available {
+                Text("Squirky \(release.version) (\(release.build)) is available.").font(.headline)
+                Link("Download for Mac", destination: release.download)
+                Text("Quit Squirky, open the disk image and drag the update into Applications.")
+            } else if updater.lastCheck != nil && updater.error == nil && !updater.isChecking {
+                Text("No newer version available.")
+            }
+            if let error = updater.error { Text(error).foregroundColor(.orange) }
+            if let date = updater.lastCheck {
+                Text("Last successful check \(date.formatted())").foregroundColor(.secondary)
+            }
+            Button(updater.isChecking ? "Checking…" : "Check Now") { updater.checkForUpdates() }
+                .disabled(updater.isChecking)
         }
     }
 }

@@ -151,10 +151,7 @@ final class DeskWorkspaces: NSObject, ObservableObject {
     }
 
     func allowAccessibility() {
-        requestAccessibilityPermissionFromUser()
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
-            NSWorkspace.shared.open(url)
-        }
+        showAccessibilityPermissionPopover()
     }
 
     @objc private func pauseChanged() {
@@ -349,9 +346,9 @@ private struct DeskWorkspacesView: View {
             }
             if !store.hasAccessibility {
                 HStack {
-                    Text("Squirky needs Accessibility access to read and position windows.")
+                    Text("Choose which apps Squirky can arrange.")
                     Spacer()
-                    Button("Open Accessibility Settings…", action: store.allowAccessibility)
+                    Button("Choose apps…", action: store.allowAccessibility)
                 }
                 Spacer()
             } else if let plan = store.plan {

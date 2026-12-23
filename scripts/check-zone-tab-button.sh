@@ -11,5 +11,5 @@ start = source.index('private final class DeskTabOperation')
 end = source.index('private final class DeskTabPanel:',start)
 Path(sys.argv[2]).write_text('import AppKit\n'+source[start:end].replace('private final class DeskTabButton:', 'final class DeskTabButton:').replace('private final class DeskStackDragHandle:', 'final class DeskStackDragHandle:'))
 PY
-xcrun swiftc -parse-as-library "$work/Button.swift" "$repo/Tests/ZoneTabButtonChecks.swift" -o "$work/test"
+xcrun swiftc -parse-as-library "$work/Button.swift" "$repo/Tests/ZoneTabButtonChecks.swift" "$repo/Squirky/WindowAccess.swift" -o "$work/test"
 "$work/test"

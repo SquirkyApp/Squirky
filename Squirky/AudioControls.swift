@@ -1077,6 +1077,7 @@ struct DeskAudioControlsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Audio controls").font(.title2)
+            AudioInstallerView(audio: audio)
             Toggle("Enable Squirky audio controls", isOn: $audio.enabled)
             if audio.enabled { DeskAudioHealthView(audio: audio) }
             if !audio.nativeOnly {

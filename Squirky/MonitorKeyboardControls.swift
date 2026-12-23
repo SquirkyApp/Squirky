@@ -33,10 +33,10 @@ final class DeskMonitorControls: ObservableObject {
         }
     }
     @Published var brightnessKeysTargetSamsung: Bool {
-        didSet { UserDefaults.standard.set(brightnessKeysTargetSamsung, forKey: "Squirky.Monitor.BrightnessKeysTargetSamsung") }
+        didSet { UserDefaults.standard.set(brightnessKeysTargetSamsung, forKey: "Squirky.Monitor.BrightnessKeysTargetSamsung"); updateKeyboardTap() }
     }
     @Published var logitechBrightnessKeys: Bool {
-        didSet { UserDefaults.standard.set(logitechBrightnessKeys, forKey: "Squirky.Monitor.LogitechBrightnessKeys") }
+        didSet { UserDefaults.standard.set(logitechBrightnessKeys, forKey: "Squirky.Monitor.LogitechBrightnessKeys"); updateKeyboardTap() }
     }
     @Published private(set) var keyboardMessage = ""
     @Published private(set) var keyboardActive = false
@@ -120,10 +120,49 @@ final class DeskMonitorControls: ObservableObject {
         brightness.restoreSoftwareBrightness()
     }
 
-    func requestKeyboardPermission() {
-        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
-        _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
-        updateKeyboardTap()
+    private var shortcuts: [GlobalHotkey] = []
+    private var shortcutGeneration = 0
+
+    // Register only the requested combinations. macOS retains normal media keys.
+    private func useShortcuts(_ enabled: Bool) {
+        shortcutGeneration += 1
+        let generation = shortcutGeneration
+        Task { @MainActor [weak self] in
+            guard let self, generation == self.shortcutGeneration else { return }
+            for shortcut in self.shortcuts { shortcut.unregister() }
+            self.shortcuts.removeAll()
+            guard enabled, self.keyboardEnabled, !self.audio.policy.paused else { return }
+            let prefix = "Control+Option+Command+"
+            var keys = ["Left", "Right", "M"]
+            if self.brightnessKeysTargetSamsung {
+                keys += ["Down", "Up"]
+                if self.logitechBrightnessKeys { keys += ["F14", "F15"] }
+            }
+            var conflicts = [String]()
+            for key in keys {
+                let shortcut = GlobalHotkey(shortcut: key.hasPrefix("F") ? key : prefix + key) { [weak self] in
+                    guard let self, self.keyboardEnabled, !self.audio.policy.paused else { return noErr }
+                    switch key {
+                    case "Up", "Down", "F14", "F15":
+                        guard self.brightnessKeysTargetSamsung else { return noErr }
+                        let delta = (key == "Up" || key == "F15") ? 0.0625 : -0.0625
+                        let handled = self.brightness.consumeKeyboardAdjustment(by: delta) { [weak self] ok in self?.showBrightnessResult(ok) }
+                        self.brightnessKeyMessage = handled ? "Brightness → \(self.brightness.targetName)" : "Use the Mac brightness keys for the built-in display."
+                    default:
+                        self.audio.refresh(discoverTopology: false)
+                        if !self.volumeKey(code: key == "M" ? 7 : key == "Right" ? 0 : 1) {
+                            self.keyboardMessage = "This output has no adjustable volume. Select a controllable speaker in macOS Sound."
+                        }
+                    }
+                    return noErr
+                }
+                if shortcut.register() == noErr { self.shortcuts.append(shortcut) }
+                else { conflicts.append(key) }
+            }
+            self.keyboardActive = !self.shortcuts.isEmpty
+            self.keyboardMessage = conflicts.isEmpty ? "Shortcut mode • macOS handles the normal media keys." :
+                "Unavailable shortcuts: " + conflicts.joined(separator: ", ")
+        }
     }
 
     /// Rebind after display changes settle; a docking/wake transition can
@@ -147,8 +186,8 @@ final class DeskMonitorControls: ObservableObject {
         removeTap()
         guard !audio.policy.paused else { keyboardMessage = "Squirky is paused. macOS handles media keys."; return }
         guard keyboardEnabled else { keyboardMessage = "Keyboard controls are off."; return }
-        guard AXIsProcessTrusted() else {
-            keyboardMessage = "Allow Squirky in System Settings → Privacy & Security → Accessibility, then retry."
+        guard WindowAccess.globalKeys else {
+            useShortcuts(true)
             return
         }
         let callback: CGEventTapCallBack = { _, type, event, context in
@@ -166,7 +205,7 @@ final class DeskMonitorControls: ObservableObject {
                                             options: .defaultTap, eventsOfInterest: (1 << 14) | (1 << 10) | (1 << 11),
                                             callback: callback, userInfo: Unmanaged.passUnretained(self).toOpaque()),
               let newSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, newTap, 0) else {
-            keyboardMessage = "Could not capture media keys. Check Accessibility permission and retry."
+            useShortcuts(true)
             return
         }
         tap = newTap
@@ -178,6 +217,7 @@ final class DeskMonitorControls: ObservableObject {
     }
 
     private func removeTap() {
+        useShortcuts(false)
         keyboardActive = false
         brightnessKeyConsumed = false
         if let tap { CGEvent.tapEnable(tap: tap, enable: false); CFMachPortInvalidate(tap) }
@@ -294,11 +334,14 @@ struct DeskMonitorControlsView: View {
             Text(controls.keyboardMessage).font(.caption).fixedSize(horizontal: false, vertical: true)
             if controls.keyboardEnabled && !controls.keyboardActive {
                 HStack {
-                    Button("Allow keyboard controls") { controls.requestKeyboardPermission() }
+                    Text("Check for shortcut conflicts.")
                     Button("Retry") { controls.updateKeyboardTap(); brightness.refresh() }
                 }
             } else if controls.keyboardActive {
                 Text("Keyboard controls active").font(.caption).foregroundColor(.secondary)
+            }
+            if controls.keyboardEnabled && !WindowAccess.globalKeys {
+                Text("Hold ⌃⌥⌘ and press ← / → for volume, M to mute, or ↓ / ↑ for external brightness. MX Keys can also send F14 / F15.").font(.callout)
             }
             Toggle("Control external brightness with keyboard", isOn: $controls.brightnessKeysTargetSamsung)
             Toggle("Logitech MX Keys brightness (F14/F15)", isOn: $controls.logitechBrightnessKeys)

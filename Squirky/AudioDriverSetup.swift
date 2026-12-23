@@ -8,8 +8,10 @@ final class DeskAudioDriverSetup: ObservableObject {
     @Published private(set) var installed = false
     @Published private(set) var targetUID = ""
     @Published private(set) var message = ""
-    static let deviceUID = "SquirkyAudioDevice_UID"
-    private let boxUID = "SquirkyAudioBox_UID"
+    static let legacy = !FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/SquirkyAudio.driver") &&
+        FileManager.default.fileExists(atPath: "/Library/Audio/Plug-Ins/HAL/DeskZonesAudio.driver")
+    static let deviceUID = legacy ? "DeskZonesAudioDevice_UID" : "SquirkyAudioDevice_UID"
+    private let boxUID = DeskAudioDriverSetup.legacy ? "DeskZonesAudioBox_UID" : "SquirkyAudioBox_UID"
     init() { refresh() }
 
     private func address(_ selector: AudioObjectPropertySelector) -> AudioObjectPropertyAddress {
@@ -31,7 +33,7 @@ final class DeskAudioDriverSetup: ObservableObject {
     func refresh() {
         guard let object = box() else {
             installed = false; targetUID = ""
-            message = "Install the bundled Squirky Audio driver to replace Proxy Audio Device. Administrator approval is required by macOS."
+            message = "Squirky Audio is not installed. Only fixed-volume speakers need this driver."
             return
         }
         installed = true
@@ -210,5 +212,62 @@ struct DeskAudioDriverSetupView: View {
                 }
             }
         }.padding(20).frame(width: 520).disabled(!audio.policy.allowsAutomation)
+            .onChange(of: audio.outputs.map(\.id)) { _ in driver.refresh() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in driver.refresh() }
+    }
+}
+
+struct AudioInstallerView: View {
+    @ObservedObject var audio: DeskAudioController
+    @State private var confirm = false
+    @State private var message = ""
+    @State private var checking = false
+    @State private var waiting = false
+
+    var body: some View {
+        #if arch(arm64)
+        if !audio.outputs.contains(where: { $0.id == DeskAudioDriverSetup.deviceUID }) {
+            VStack(alignment: .leading, spacing: 6) {
+                if AudioInstaller.package != nil {
+                    Button("Install Squirky Audio…") { confirm = true }
+                        .disabled(checking)
+                        .alert("Install monitor volume controls?", isPresented: $confirm) {
+                            Button("Cancel", role: .cancel) {}
+                            Button("Open Installer") { openInstaller() }
+                        } message: {
+                            Text("macOS will ask for administrator approval. This installs a system audio driver and briefly interrupts playback, calls and recording. Brightness works without it.")
+                        }
+                    Text("For HDMI and other fixed-volume speakers. Brightness requires no driver.")
+                } else {
+                    Text("This build has no audio installer. Use a full Squirky download for HDMI volume. Brightness requires no driver.")
+                }
+                if !message.isEmpty { Text(message) }
+            }.font(.callout)
+             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                 if waiting { audio.refreshAfterDeviceChange() }
+             }
+        }
+        #else
+        Text("Squirky Audio requires Apple silicon. Native speaker controls remain available.").font(.callout)
+        #endif
+    }
+
+    private func openInstaller() {
+        guard !checking, let url = AudioInstaller.package else { return }
+        checking = true
+        let expected = Bundle.main.object(forInfoDictionaryKey: "SquirkyAudioPackageSHA256") as? String
+        DispatchQueue.global(qos: .userInitiated).async {
+            let valid = AudioInstaller.matches(url, expected: expected)
+            DispatchQueue.main.async {
+                checking = false
+                guard valid else {
+                    message = "Installer verification failed. Download a fresh copy of Squirky."
+                    return
+                }
+                waiting = NSWorkspace.shared.open(url)
+                message = waiting ? "Finish in macOS Installer. Return here to choose your speakers." :
+                    "Could not open macOS Installer. Check your copy of Squirky."
+            }
+        }
     }
 }

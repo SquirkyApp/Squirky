@@ -18,8 +18,7 @@ final class DeskScreenRecorder: NSObject, ObservableObject {
         guard #available(macOS 15.0, *) else {
             status = "Screen recording requires macOS 15 or later."; return
         }
-        guard CGPreflightScreenCaptureAccess() else {
-            _ = CGRequestScreenCaptureAccess()
+        guard CapturePermission.ensure() else {
             status = DeskWindowCaptureError.permission.localizedDescription; return
         }
         isBusy = true

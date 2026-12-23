@@ -534,8 +534,7 @@ struct ScreenChangeWarningView: View {
         }
         .padding(.horizontal, 25)
         .padding(.vertical, 20)
-        .background(BlurredWindowBackground(material: .hudWindow,
-                                            blendingMode: .behindWindow)
+        .background(Color(nsColor: .windowBackgroundColor)
             .cornerRadius(16).padding(.horizontal, 10))
         .shadow(color: .black.opacity(0.1), radius: 8, x: 0, y: 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -927,7 +926,7 @@ struct EditorBarView: View {
         .frame(height: 50)
         .padding(.horizontal, 15)
         .fixedSize(horizontal: false, vertical: true)
-        .background(BlurredWindowBackground(material: .hudWindow, blendingMode: .behindWindow).cornerRadius(26).padding(.horizontal, 7))
+        .background(Color(nsColor: .windowBackgroundColor).cornerRadius(26).padding(.horizontal, 7))
     }
 }
 
@@ -3489,7 +3488,7 @@ class LayoutWindow: ObservableObject {
     private func startEditorKeyMonitor() {
         guard editorKeyMonitor == nil else { return }
 
-        editorKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { event in
+        editorKeyMonitor = WindowAccess.escapeMonitor { event in
             if event.keyCode == 53 {
                 DispatchQueue.main.async {
                     deskZonesStopEditing()

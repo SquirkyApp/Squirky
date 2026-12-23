@@ -1422,33 +1422,7 @@ struct TrayPopupView: View {
                 }.frame(width: 240)
             }
         } else if !hasAccessibilityPermission {
-            VStack(alignment: .center, spacing: 14) {
-                Text("Accessibility Required")
-                    .font(.headline)
-
-                Text("\(AppBrand.name) needs Accessibility access before it can move or resize windows.")
-                    .font(.system(size: 12))
-                    .multilineTextAlignment(.center)
-                    .foregroundColor(.secondary)
-
-                Button(action: {
-                    requestAccessibilityPermissionFromUser()
-                    showAccessibilityPermissionPopover()
-                }) {
-                    Text("Grant Access")
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity)
-                }
-
-                Button(action: {
-                    refreshAccessibilityPermissionIfGranted()
-                }) {
-                    Text("Check Again")
-                        .frame(maxWidth: .infinity)
-                }
-            }
-            .frame(width: 300)
-            .padding()
+            DeskMenu()
         } else {
             VStack {
                 switch page {

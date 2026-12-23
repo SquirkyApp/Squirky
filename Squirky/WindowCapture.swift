@@ -63,8 +63,7 @@ enum DeskWindowCapture {
     /// A nil result means the owner cancelled; cancellation does not overwrite the clipboard.
     @MainActor static func chooseAndCapture() async throws -> (image: CGImage, title: String)? {
         guard #available(macOS 14.0, *) else { throw DeskWindowCaptureError.unsupported }
-        guard CGPreflightScreenCaptureAccess() else {
-            _ = CGRequestScreenCaptureAccess()
+        guard CapturePermission.ensure() else {
             throw DeskWindowCaptureError.permission
         }
         guard let target = try await DeskCaptureTargetPicker.choose(includeDisplays: false, action: "Capture window") else { return nil }
@@ -99,8 +98,7 @@ enum DeskWindowCapture {
 
     func choose() {
         guard !UserDefaults.standard.bool(forKey: "Squirky.Paused") else { return }
-        guard CGPreflightScreenCaptureAccess() else {
-            _ = CGRequestScreenCaptureAccess()
+        guard CapturePermission.ensure() else {
             DeskToolFeedback.show(DeskWindowCaptureError.permission.localizedDescription)
             return
         }

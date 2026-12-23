@@ -44,6 +44,9 @@ enum DeskTools {
         add("repair", "Repair My Desk", "Review connected devices and recover window groups.", ["dock", "wake", "monitor", "troubleshoot"]) { DeskActionCenter.shared.show(repair: true) }
         add("projects", "Project Launcher", "Review a project folder, apps and web links.", ["development", "folder", "repo"]) { DeskProjectLauncher.shared.show() }
         add("workspaces", "Workspaces", "Preview, apply or undo a workspace.", ["layout", "windows"]) { DeskWorkspaces.shared.show() }
+        if DeskAIToolCycle.additionalApp != nil {
+            add("ai-agents", "Open AI Agents", "Switch to your configured AI app.", ["agents"], DeskAIToolSwitcher.openAdditionalApp)
+        }
         add("open-xcode", "Open Xcode", "Switch to Xcode.", ["ide"], DeskAIToolSwitcher.openXcode)
         add("preferences", "Squirky Settings", "Configure modules and recovery.", ["settings", "support"]) { DeskSettings.show(.general) }
         add("clipboard", "Clipboard Tools", "Plain text and opt-in session history.", ["paste", "history"]) { DeskClipboardTools.shared.show() }
@@ -79,7 +82,7 @@ enum DeskTools {
         }
         add("snap", "Open Quick Snapper", "Choose a window and place it in a zone.", ["snap", "window manager", "fancyzones"]) {
             guard AXIsProcessTrusted() else {
-                DeskToolFeedback.show("Allow Squirky in Accessibility settings to snap windows.")
+                DeskToolFeedback.show("Choose apps to control in Squirky Settings → Privacy.")
                 return
             }
             quickSnapper.open()

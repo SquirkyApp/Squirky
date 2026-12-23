@@ -321,6 +321,7 @@ struct DeskTabHistory: Codable, Equatable {
         var slots: [String]
     }
     private var entries: [Entry] = []
+    var rememberedApps: Set<String> { Set(entries.flatMap(\.slots).map { $0.lowercased() }) }
 
     mutating func resolve(scope: String, ids: [UInt32], apps: [UInt32: String],
                           explicit: Bool = false) -> [UInt32] {

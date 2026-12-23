@@ -75,7 +75,7 @@ final class DeskScreenUtilities {
             return nil
         }
         // Observe only while the overlay is visible and Accessibility is already available.
-        if AXIsProcessTrusted() {
+        if WindowAccess.globalKeys {
             globalEscape = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 if event.keyCode == 53 { self?.dismiss() }
             }
