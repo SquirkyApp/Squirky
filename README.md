@@ -4,11 +4,11 @@
 
 **A workstation command center for macOS** · Swift, SwiftUI and AppKit · GPLv3 · Developer preview
 
-**[Download for Mac ↓](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.1-5-mac.dmg)** · 0.1.1 · Build 5 · 7.4 MB · macOS 12+ · Apple silicon and Intel · [SHA-256 checksum](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.1-5-mac.dmg.sha256)
+**[Download for Mac ↓](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.8-12-mac.dmg)** · 0.1.8 · Build 12 · macOS 12+ · Apple silicon and Intel · [SHA-256 checksum](https://raw.githubusercontent.com/SquirkyApp/squirkyapp.github.io/main/downloads/Squirky-0.1.8-12-mac.dmg.sha256)
 
-**Signed with Developer ID and notarized by Apple.** The [disk image and checksum on GitHub](https://github.com/SquirkyApp/squirkyapp.github.io/tree/main/downloads) correspond to [source revision d8fbea3](https://github.com/SquirkyApp/Squirky/tree/d8fbea3).
+**Signed with Developer ID and notarized by Apple.** The [disk image and checksum on GitHub](https://github.com/SquirkyApp/squirkyapp.github.io/tree/main/downloads) correspond to [source revision 05e80f547217](https://github.com/SquirkyApp/Squirky/tree/05e80f547217).
 
-Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar. The linked 0.1.1 release does not include the optional audio installer. In newer full builds on Apple silicon, choose **Audio and display controls → Install Squirky Audio…** for fixed-volume speakers. Brightness needs no driver.
+Open the DMG, drag Squirky into Applications and eject the disk. Launch Squirky from Applications and look for the squid in the menu bar. On Apple silicon, choose **Audio and display controls → Install Squirky Audio…** for fixed-volume speakers. The bundled installer needs administrator approval and briefly restarts audio. Finish calls and recordings first. Brightness needs no driver.
 
 [Interactive demo](https://squirkyapp.github.io/) · [Build](#build) · [First tasks](#help-build-it) · [Code map](docs/community/ARCHITECTURE.md) · [Brand kit](brand/README.md)
 
@@ -20,7 +20,7 @@ Put your editor, terminal and browser in one tab strip. Keep a reference window 
 
 ## Try the workflow
 
-1. Open the menu bar app and enable **Zone Tabs**. Allow Accessibility for window control.
+1. Open the menu bar app and enable **Zone Tabs**. Open **Permission setup**. On macOS 27.3 or later, start with **Selected apps**. System-wide control grants broad access to your Mac.
 2. Snap two ordinary windows to the same zone. Switch tabs and drag a tab sideways to reorder. Drag it away to detach it. **× closes the underlying window.**
 3. Drag **↔** to move the whole stack. To span, click **↔**, then click the last zone. The highlight includes the zones in between. Escape cancels.
 4. Open **Workspaces** and preview a different arrangement. Check the map before applying. Undo restores windows that still occupy their assigned positions.
